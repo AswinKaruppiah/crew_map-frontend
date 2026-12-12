@@ -1,36 +1,32 @@
-import {
-  ChevronRight,
-  Copy,
-  Hash,
-  LogOut,
-  ScanSearch,
-  UsersRound,
-} from "lucide-react-native";
-import { useState } from "react";
+import { ChevronRight, Copy, UsersRound } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
+import FriendAvatar from "@/components/FriendAvatar";
 import Show from "@/components/Show";
-import { useRoom } from "@/context/room/RoomContext";
+import { friendStatusOf } from "@/constants/friendStatus";
+import { useTrip } from "@/context/trip/TripContext";
 import useAppToast from "@/hooks/useAppToast";
 import useCreateRoom from "@/hooks/useCreateRoom";
-import useFitAllFriends from "@/hooks/useFitAllFriends";
+import useFriendsList from "@/hooks/useFriendsList";
 import { copyToClipboard } from "@/utils/clipboard";
 
-import FriendsList from "./FriendsList";
-import LeaveRoomConfirm from "./LeaveRoomConfirm";
 import RoomCodeLoading from "./RoomCodeLoading";
 
-// The room part of the trip sheet. Not in a room: Create room (a skeleton
-// while the code is made; a failure shows a toast and it can be tapped
-// again). In a room (created or joined), top to bottom: the code with Copy,
-// "Show all friends on map", the friends list, and Leave room (asks first).
+// Avatars shown in the room bar before "+N".
+const MAX_AVATARS = 3;
+const AVATAR = 28;
+
+// The room part of the trip sheet, kept to one row so the map has room. Not
+// in a room: Create room (a skeleton while the code is made; a failure
+// shows a toast and it can be tapped again). In a room: the room bar — tap
+// it for the friends panel (everyone's details, Show all, Leave room).
 export default function ShareWithFriends() {
   const { createRoom, code, isPending } = useCreateRoom();
 
   return (
     <Show>
       <Show.If isTrue={!!code}>
-        <InRoom code={code} />
+        <RoomBar code={code} />
       </Show.If>
       <Show.ElseIf isTrue={isPending}>
         <RoomCodeLoading />
@@ -39,43 +35,6 @@ export default function ShareWithFriends() {
         <CreateRoom onPress={createRoom} />
       </Show.Else>
     </Show>
-  );
-}
-
-function InRoom({ code }) {
-  const { leaveRoom } = useRoom();
-  const { toast } = useAppToast();
-  const { canFit, fitAll } = useFitAllFriends();
-  const [confirmOpen, setConfirmOpen] = useState(false);
-
-  // Couldn't reach the server: we've left here, but friends see us offline
-  // instead of gone.
-  const leave = async () => {
-    if (await leaveRoom()) return;
-    toast.show({
-      variant: "warning",
-      label: "Left the room",
-      description: "No connection, so friends may still see you as offline.",
-    });
-  };
-
-  return (
-    <View className="gap-4">
-      <RoomCode code={code} />
-      <Show>
-        <Show.If isTrue={canFit}>
-          <ShowAllFriends onPress={fitAll} />
-        </Show.If>
-      </Show>
-      <FriendsList />
-      <LeaveRoom onPress={() => setConfirmOpen(true)} />
-      <LeaveRoomConfirm
-        code={code}
-        open={confirmOpen}
-        setOpen={setConfirmOpen}
-        onLeave={leave}
-      />
-    </View>
   );
 }
 
@@ -109,31 +68,30 @@ function CreateRoom({ onPress }) {
   );
 }
 
-// The room's code with Copy.
-function RoomCode({ code }) {
+// One row: the room code with Copy, the friends as stacked avatars with a
+// status dot each (up to 3, then "+N"; "Invite friends" while it's just
+// you), and ›. The whole row opens the friends panel; only Copy does its
+// own thing.
+function RoomBar({ code }) {
+  const friends = useFriendsList();
+  const { openFriends } = useTrip();
   const { toast } = useAppToast();
+  const shown = friends.slice(0, MAX_AVATARS);
+  const extra = friends.length - shown.length;
 
   return (
-    <View className="flex-row items-center gap-3 rounded-2xl bg-black/5 px-4 py-3">
-      <View className="h-10 w-10 items-center justify-center rounded-full bg-brand-white">
-        <Hash size={20} color="#000000" strokeWidth={1.75} />
-      </View>
-      <View className="flex-1 gap-0.5">
-        <Text
-          numberOfLines={1}
-          className="font-helvetica text-sm text-black/50"
-        >
-          Room code · share it with friends
-        </Text>
-        <Text
-          numberOfLines={1}
-          selectable
-          accessibilityLabel={`Room code ${code}`}
-          className="font-helvetica-medium text-2xl tracking-[6px] text-brand-black"
-        >
-          {code}
-        </Text>
-      </View>
+    <Pressable
+      onPress={openFriends}
+      accessibilityRole="button"
+      accessibilityLabel={`Room ${code}, ${friends.length} friends. Open friends`}
+      className="flex-row items-center gap-2 rounded-2xl bg-black/5 py-2 pr-3 pl-4 active:opacity-70"
+    >
+      <Text
+        numberOfLines={1}
+        className="font-helvetica-medium text-lg tracking-[2px] text-brand-black"
+      >
+        # {code}
+      </Text>
       <Pressable
         onPress={() =>
           copyToClipboard(
@@ -146,50 +104,51 @@ function RoomCode({ code }) {
         accessibilityRole="button"
         accessibilityLabel="Copy room code"
         hitSlop={8}
-        className="h-10 w-10 items-center justify-center rounded-full bg-brand-white active:opacity-70"
+        className="h-8 w-8 items-center justify-center rounded-full bg-brand-white active:opacity-70"
       >
-        <Copy size={18} color="#000000" strokeWidth={1.75} />
+        <Copy size={15} color="#000000" strokeWidth={1.75} />
       </Pressable>
-    </View>
-  );
-}
 
-// Fits every friend's route, this phone's and the pin on the map. Only while
-// at least one friend is on the map.
-function ShowAllFriends({ onPress }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Show all friends on map"
-      className="flex-row items-center gap-3 rounded-2xl bg-black/5 px-4 py-3 active:opacity-70"
-    >
-      <View className="h-10 w-10 items-center justify-center rounded-full bg-brand-white">
-        <ScanSearch size={20} color="#000000" strokeWidth={1.75} />
+      <View className="flex-1 flex-row items-center justify-end">
+        <Show>
+          <Show.If isTrue={friends.length === 0}>
+            <Text className="font-helvetica text-sm text-black/50">
+              Invite friends
+            </Text>
+          </Show.If>
+          <Show.Else>
+            {shown.map((friend, index) => (
+              <View
+                key={friend.phone}
+                style={{
+                  marginLeft: index ? -8 : 0,
+                  zIndex: MAX_AVATARS - index,
+                }}
+              >
+                <FriendAvatar
+                  initials={friend.initials}
+                  offline={friend.offline}
+                  size={AVATAR}
+                  dot={friendStatusOf(friend).dot}
+                />
+              </View>
+            ))}
+            <Show>
+              <Show.If isTrue={extra > 0}>
+                <View
+                  className="items-center justify-center rounded-full border-2 border-brand-white bg-black/10"
+                  style={{ width: AVATAR, height: AVATAR, marginLeft: -8 }}
+                >
+                  <Text className="font-helvetica-medium text-[11px] text-brand-black">
+                    +{extra}
+                  </Text>
+                </View>
+              </Show.If>
+            </Show>
+          </Show.Else>
+        </Show>
       </View>
-      <Text
-        numberOfLines={1}
-        className="flex-1 font-helvetica-medium text-base text-brand-black"
-      >
-        Show all friends on map
-      </Text>
       <ChevronRight size={18} color="rgba(0,0,0,0.45)" strokeWidth={1.75} />
-    </Pressable>
-  );
-}
-
-// At the bottom of the room part. Leaving removes this phone from the room
-// for everyone; the pin stays (no longer locked) and the trip goes on.
-function LeaveRoom({ onPress }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Leave room"
-      className="h-12 flex-row items-center justify-center gap-2 rounded-full bg-red-50 active:opacity-80"
-    >
-      <LogOut size={18} color="#DC2626" strokeWidth={1.75} />
-      <Text className="font-helvetica text-base text-red-600">Leave room</Text>
     </Pressable>
   );
 }

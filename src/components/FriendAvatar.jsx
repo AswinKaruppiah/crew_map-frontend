@@ -8,9 +8,10 @@ import {
 } from "@/constants/map";
 
 // A friend's round avatar: black with their initials in white and a white
-// border. The same on the map and in the trip sheet's friends list. Faded
-// while they're offline.
-function FriendAvatar({ initials, offline = false, size = 36 }) {
+// border. The same on the map, in the room bar and in the friends panel.
+// Faded while they're offline. `dot`: a status dot's colour class (see
+// friendStatus), drawn at the bottom-right; none by default.
+function FriendAvatar({ initials, offline = false, size = 36, dot }) {
   return (
     // collapsable={false}: inside a map Marker, React Native would otherwise
     // flatten this box away and the Marker loses its content's size.
@@ -30,13 +31,19 @@ function FriendAvatar({ initials, offline = false, size = 36 }) {
       <Text
         style={{
           color: FRIEND_EDGE_COLOR,
-          fontSize: 14,
+          // Smaller letters in the small avatars (room bar).
+          fontSize: size < 36 ? 11 : 14,
           includeFontPadding: false,
           textAlignVertical: "center",
         }}
       >
         {initials}
       </Text>
+      {dot ? (
+        <View
+          className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-brand-white ${dot}`}
+        />
+      ) : null}
     </View>
   );
 }

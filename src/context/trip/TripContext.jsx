@@ -195,6 +195,12 @@ export function TripProvider({ children }) {
   // The sheet's real height, measured by the sheet itself.
   const [sheetHeight, setSheetHeight] = useState(0);
 
+  // The friends side panel: opened from the room bar in the sheet, drawn
+  // over the map and the sheet (see FriendsPanel).
+  const [friendsOpen, setFriendsOpen] = useState(false);
+  const openFriends = useCallback(() => setFriendsOpen(true), []);
+  const closeFriends = useCallback(() => setFriendsOpen(false), []);
+
   // Fit [lng, lat] points on the map above the sheet: a friend's route
   // (tapped in the list), or everyone's (the friends button). All within
   // ~50 m (one spot, or a friend standing at the pin): centre on it instead
@@ -274,6 +280,10 @@ export function TripProvider({ children }) {
       centerOnUser: locate,
       pauseFollow,
       fitOnMap,
+      // Friends panel
+      friendsOpen,
+      openFriends,
+      closeFriends,
       // Destination
       destination,
       dropPin,
@@ -311,6 +321,9 @@ export function TripProvider({ children }) {
       locate,
       pauseFollow,
       fitOnMap,
+      friendsOpen,
+      openFriends,
+      closeFriends,
       destination,
       dropPin,
       clearDestination,

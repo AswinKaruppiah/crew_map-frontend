@@ -8,6 +8,7 @@ import useShareTrip from "@/hooks/useShareTrip";
 
 import MapButtons from "./controls/MapButtons";
 import ExitConfirm from "./ExitConfirm";
+import FriendsPanel from "./FriendsPanel";
 import TripMap from "./map/TripMap";
 import DestinationSheet from "./sheet/DestinationSheet";
 import TripLogo from "./TripLogo";
@@ -60,6 +61,8 @@ function TripLayout() {
       <TripLogo />
       <MapButtons />
       <DestinationSheet />
+      {/* After the sheet: opens over it. */}
+      <FriendsPanel />
       <ExitConfirm open={exitOpen} setOpen={setExitOpen} />
     </View>
   );

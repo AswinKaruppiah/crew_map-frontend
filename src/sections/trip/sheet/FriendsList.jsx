@@ -1,71 +1,54 @@
-import { ScrollView, Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import FriendAvatar from "@/components/FriendAvatar";
 import Show from "@/components/Show";
+import { friendStatusOf } from "@/constants/friendStatus";
 import { TRAVEL_MODES } from "@/constants/travelModes";
 import { useTrip } from "@/context/trip/TripContext";
 import useFriends from "@/hooks/useFriends";
 import useFriendsList from "@/hooks/useFriendsList";
 import { formatDistance, formatDuration, formatSpeed } from "@/utils/format";
 
-// Rows show at most this many before the list scrolls, so the sheet doesn't
-// grow over the map.
 const ROW_HEIGHT = 56;
-const MAX_ROWS = 3;
 
-const STATUS = {
-  "not-started": { label: "Not started", dot: "bg-black/25" },
-  driving: { label: "On the way", dot: "bg-blue-500" },
-  stopped: { label: "Stopped", dot: "bg-amber-500" },
-  arrived: { label: "Arrived", dot: "bg-green-600" },
-};
-// Offline (lost internet, closed the app) shows instead of their status:
-// the status is kept for when they come back, but isn't live any more.
-const OFFLINE = { label: "Offline", dot: "bg-black/25" };
-
-// The trip sheet's list of everyone else in the room: avatar, name, status,
-// and once they've started the distance and time left (plus speed while on
-// the way). Shows a friend as soon as they join. Tapping one who has a
-// position fits them and their route still ahead (as drawn on the map) on
-// screen.
-export default function FriendsList() {
+// Everyone else in the room, in the friends panel: avatar, name, travel
+// mode, status, and once they've started the distance and time left (plus
+// speed while on the way). Shows a friend as soon as they join. Fills the
+// space it's given and scrolls past that. Tapping one who has a position
+// fits them and their route still ahead (as drawn on the map) on screen,
+// then calls `onPicked` (the panel closes, so the map shows).
+export default function FriendsList({ onPicked }) {
   const friends = useFriendsList();
   const onMap = useFriends();
   const { fitOnMap } = useTrip();
 
   const fitFriend = (friend) => {
     const drawn = onMap.find((f) => f.phone === friend.phone);
-    fitOnMap([friend.lngLat, ...(drawn?.ahead ?? [])]);
+    const points = [friend.lngLat];
+    if (drawn?.ahead) points.push(...drawn.ahead);
+    fitOnMap(points);
+    onPicked?.();
   };
 
   return (
-    <View className="gap-2">
-      <Text className="ml-1 font-helvetica text-xs text-black/50">
-        Friends{friends.length ? ` · ${friends.length}` : ""}
-      </Text>
-      <Show>
-        <Show.If isTrue={friends.length === 0}>
-          <Text className="ml-1 font-helvetica text-sm text-black/40">
-            No one else yet. Share the room code to invite friends.
-          </Text>
-        </Show.If>
-        <Show.Else>
-          <ScrollView
-            style={{ maxHeight: ROW_HEIGHT * MAX_ROWS }}
-            nestedScrollEnabled
-            showsVerticalScrollIndicator={false}
-          >
-            {friends.map((friend) => (
-              <FriendRow
-                key={friend.phone}
-                friend={friend}
-                onPress={friend.lngLat ? () => fitFriend(friend) : null}
-              />
-            ))}
-          </ScrollView>
-        </Show.Else>
-      </Show>
-    </View>
+    <Show>
+      <Show.If isTrue={friends.length === 0}>
+        <Text className="ml-1 font-helvetica text-sm text-black/40">
+          No one else yet. Share the room code to invite friends.
+        </Text>
+      </Show.If>
+      <Show.Else>
+        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+          {friends.map((friend) => (
+            <FriendRow
+              key={friend.phone}
+              friend={friend}
+              onPress={friend.lngLat ? () => fitFriend(friend) : null}
+            />
+          ))}
+        </ScrollView>
+      </Show.Else>
+    </Show>
   );
 }
 
@@ -75,13 +58,12 @@ export default function FriendsList() {
 function details({ status, remaining, speed, offline }) {
   if (status === "arrived") return "At the pin";
   if (!remaining) return null;
-  const parts = [
-    formatDistance(remaining.distance),
-    formatDuration(remaining.duration),
-  ];
-  if (offline) return `Last seen ${parts.join(" · ")} away`;
-  if (status === "driving" && speed != null) parts.push(formatSpeed(speed));
-  return parts.join(" · ");
+  const left = `${formatDistance(remaining.distance)} · ${formatDuration(remaining.duration)}`;
+  if (offline) return `Last seen ${left} away`;
+  if (status === "driving" && speed != null) {
+    return `${left} · ${formatSpeed(speed)}`;
+  }
+  return left;
 }
 
 function ModeIcon({ Icon }) {
@@ -89,9 +71,7 @@ function ModeIcon({ Icon }) {
 }
 
 function FriendRow({ friend, onPress }) {
-  const { label, dot } = friend.offline
-    ? OFFLINE
-    : (STATUS[friend.status] ?? STATUS["not-started"]);
+  const { label, dot } = friendStatusOf(friend);
   const info = details(friend);
   // How they travel (car / cycle / walk), as in the mode picker.
   const mode = TRAVEL_MODES.find(({ id }) => id === friend.mode);
@@ -107,12 +87,16 @@ function FriendRow({ friend, onPress }) {
     >
       <FriendAvatar initials={friend.initials} offline={friend.offline} />
       <View className="flex-1 gap-0.5">
-        <Text
-          numberOfLines={1}
-          className="font-helvetica-medium text-base text-brand-black"
-        >
-          {friend.name}
-        </Text>
+        <View className="flex-row items-center gap-2">
+          <Text
+            numberOfLines={1}
+            className="shrink font-helvetica-medium text-base text-brand-black"
+          >
+            {friend.name}
+          </Text>
+          <View className={`h-2 w-2 rounded-full ${dot}`} />
+          <Text className="font-helvetica text-xs text-black/50">{label}</Text>
+        </View>
         {/* Their travel mode's icon, then the numbers. */}
         <Show>
           <Show.If isTrue={!!info || !!mode}>
@@ -131,10 +115,6 @@ function FriendRow({ friend, onPress }) {
             </View>
           </Show.If>
         </Show>
-      </View>
-      <View className="flex-row items-center gap-1.5">
-        <View className={`h-2 w-2 rounded-full ${dot}`} />
-        <Text className="font-helvetica text-sm text-black/60">{label}</Text>
       </View>
     </Pressable>
   );
