@@ -59,9 +59,15 @@ function JoinRoom() {
       setJoining(null);
       return;
     }
-    // Joined: the trip screen (below this one) takes the room's pin.
+    // Joined: the trip screen (below this one) takes the room's pin. Same
+    // for a typed code and a recent room's card.
     setJoining(null);
     setCode("");
+    toast.show({
+      variant: "success",
+      label: `You joined room ${roomCode}`,
+      description: "Your friends can see you now.",
+    });
     router.dismissTo("/trip");
   };
 

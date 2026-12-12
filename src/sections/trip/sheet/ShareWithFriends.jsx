@@ -19,7 +19,8 @@ const AVATAR = 28;
 // The room part of the trip sheet, kept to one row so the map has room. Not
 // in a room: Create room (a skeleton while the code is made; a failure
 // shows a toast and it can be tapped again). In a room: the room bar — tap
-// it for the friends panel (everyone's details, Show all, Leave room).
+// it for the friends panel (everyone's details, Show all). Leave room is a
+// map button, bottom-left.
 export default function ShareWithFriends() {
   const { createRoom, code, isPending } = useCreateRoom();
 

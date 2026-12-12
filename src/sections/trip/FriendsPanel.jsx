@@ -1,5 +1,5 @@
 import { Portal } from "heroui-native/portal";
-import { Copy, LogOut, ScanSearch, X } from "lucide-react-native";
+import { Copy, ScanSearch, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import {
   BackHandler,
@@ -24,7 +24,6 @@ import useFriendsList from "@/hooks/useFriendsList";
 import { copyToClipboard } from "@/utils/clipboard";
 
 import FriendsList from "./sheet/FriendsList";
-import LeaveRoomConfirm from "./sheet/LeaveRoomConfirm";
 
 // Share of the screen width; the rest shows the map, dimmed.
 const WIDTH_SHARE = 0.8;
@@ -32,8 +31,8 @@ const SLIDE_MS = 250;
 
 // The friends side panel: slides in from the right over the map and the
 // sheet when the room bar is tapped. Everyone's details at once (the room
-// code, each friend's status, mode, distance and time), Show all, and Leave
-// room. Closes with ✕, a tap on the dimmed map, Android back, or after
+// code, each friend's status, mode, distance and time) and Show all. Leave
+// room is on the map, bottom-left (controls/LeaveRoomButton). Closes with ✕, a tap on the dimmed map, Android back, or after
 // picking a friend / Show all (the map then shows the result).
 //
 // Drawn through HeroUI's portal so it sits above the bottom sheet (portals
@@ -118,21 +117,7 @@ export default function FriendsPanel() {
 function PanelContent({ code, onClose }) {
   const friends = useFriendsList();
   const { canFit, fitAll } = useFitAllFriends();
-  const { leaveRoom } = useRoom();
   const { toast } = useAppToast();
-  const [confirmOpen, setConfirmOpen] = useState(false);
-
-  // Couldn't reach the server: we've left here, but friends see us offline
-  // instead of gone.
-  const leave = async () => {
-    onClose();
-    if (await leaveRoom()) return;
-    toast.show({
-      variant: "warning",
-      label: "Left the room",
-      description: "No connection, so friends may still see you as offline.",
-    });
-  };
 
   return (
     <View className="flex-1 gap-5">
@@ -206,24 +191,6 @@ function PanelContent({ code, onClose }) {
       <View className="flex-1">
         <FriendsList onPicked={onClose} />
       </View>
-
-      <Pressable
-        onPress={() => setConfirmOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel="Leave room"
-        className="h-12 flex-row items-center justify-center gap-2 rounded-full bg-red-50 active:opacity-80"
-      >
-        <LogOut size={18} color="#DC2626" strokeWidth={1.75} />
-        <Text className="font-helvetica text-base text-red-600">
-          Leave room
-        </Text>
-      </Pressable>
-      <LeaveRoomConfirm
-        code={code}
-        open={confirmOpen}
-        setOpen={setConfirmOpen}
-        onLeave={leave}
-      />
     </View>
   );
 }
