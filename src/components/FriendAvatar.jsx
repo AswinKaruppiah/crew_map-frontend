@@ -41,7 +41,10 @@ function FriendAvatar({ initials, offline = false, size = 36, dot }) {
       </Text>
       {dot ? (
         <View
-          className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-brand-white ${dot}`}
+          className={`absolute -right-0.5 -bottom-0.5 rounded-full border-2 border-brand-white ${dot}`}
+          // Bigger on the full-size avatars (friends panel), small on the
+          // stacked ones in the room bar.
+          style={{ width: size < 36 ? 10 : 14, height: size < 36 ? 10 : 14 }}
         />
       ) : null}
     </View>
