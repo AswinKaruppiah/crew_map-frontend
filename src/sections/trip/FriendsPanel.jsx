@@ -1,9 +1,10 @@
 import { Portal } from "heroui-native/portal";
-import { Copy, ScanSearch, X } from "lucide-react-native";
+import { Copy, ScanSearch, Share2, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import {
   BackHandler,
   Pressable,
+  Share,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -31,7 +32,8 @@ const SLIDE_MS = 250;
 
 // The friends side panel: slides in from the right over the map and the
 // sheet when the room bar is tapped. Everyone's details at once (the room
-// code, each friend's status, mode, distance and time) and Show all. Leave
+// code, each friend's status, mode, distance and time), Show all, and Share
+// room at the bottom. Leave
 // room is on the map, bottom-left (controls/LeaveRoomButton). Closes with ✕, a tap on the dimmed map, Android back, or after
 // picking a friend / Show all (the map then shows the result).
 //
@@ -121,46 +123,51 @@ function PanelContent({ code, onClose }) {
 
   return (
     <View className="flex-1 gap-5">
-      {/* Room code with Copy, and ✕. */}
-      <View className="flex-row items-center gap-2">
-        <View className="flex-1 gap-0.5">
-          <Text className="font-helvetica text-xs text-black/50">
-            Room code · share it with friends
-          </Text>
-          <Text
-            numberOfLines={1}
-            accessibilityLabel={`Room code ${code}`}
-            className="font-helvetica-medium text-2xl tracking-[4px] text-brand-black"
-          >
-            {code}
-          </Text>
-        </View>
-        <Pressable
-          onPress={() =>
-            copyToClipboard(
-              code,
-              toast,
-              "Room code copied",
-              "Send it to your friends.",
-            )
-          }
-          accessibilityRole="button"
-          accessibilityLabel="Copy room code"
-          hitSlop={8}
-          className="h-10 w-10 items-center justify-center rounded-full bg-black/5 active:opacity-70"
-        >
-          <Copy size={18} color="#000000" strokeWidth={1.75} />
-        </Pressable>
+      {/* Title and ✕. */}
+      <View className="flex-row items-center justify-between pt-2">
+        <Text className="font-helvetica-medium text-xl text-brand-black">
+          Your room
+        </Text>
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Close friends"
           hitSlop={8}
-          className="h-10 w-10 items-center justify-center rounded-full bg-black/5 active:opacity-70"
+          className="h-9 w-9 items-center justify-center rounded-full bg-black/5 active:opacity-70"
         >
           <X size={18} color="#000000" strokeWidth={2} />
         </Pressable>
       </View>
+
+      {/* The code in its own card; tap anywhere on it to copy. */}
+      <Pressable
+        onPress={() =>
+          copyToClipboard(
+            code,
+            toast,
+            "Room code copied",
+            "Send it to your friends.",
+          )
+        }
+        accessibilityRole="button"
+        accessibilityLabel={`Room code ${code}. Copy`}
+        className="flex-row items-center rounded-2xl bg-black/5 py-3 pr-3 pl-4 active:opacity-70"
+      >
+        <View className="flex-1 gap-0.5">
+          <Text className="font-helvetica text-xs text-black/50">
+            Room code
+          </Text>
+          <Text
+            numberOfLines={1}
+            className="font-helvetica-medium text-2xl tracking-[4px] text-brand-black"
+          >
+            {code}
+          </Text>
+        </View>
+        <View className="h-9 w-9 items-center justify-center rounded-full bg-brand-white">
+          <Copy size={16} color="#000000" strokeWidth={1.75} />
+        </View>
+      </Pressable>
 
       {/* Friends · n, with Show all once someone is on the map. */}
       <View className="flex-row items-center justify-between">
@@ -191,8 +198,43 @@ function PanelContent({ code, onClose }) {
       <View className="flex-1">
         <FriendsList onPicked={onClose} />
       </View>
+
+      {/* The phone's share sheet (WhatsApp, SMS, …) with the room code. */}
+      <Pressable
+        onPress={() => shareRoom(code)}
+        accessibilityRole="button"
+        accessibilityLabel="Share room code"
+        className="h-12 flex-row items-center justify-center gap-2 rounded-full bg-brand-black active:opacity-80"
+      >
+        <Share2 size={18} color="#FFFFFF" strokeWidth={1.75} />
+        <Text className="font-helvetica text-base text-brand-white">
+          Share room
+        </Text>
+      </Pressable>
     </View>
   );
+}
+
+// The message friends get. The code sits alone on its own line, so a
+// long-press in WhatsApp / SMS selects just the code to copy.
+const shareMessage = (code) =>
+  `Join my CrewMap room 📍
+
+Room code:
+${code}
+
+Open CrewMap → Room → enter the code.`;
+
+// Closing the share sheet without sending is fine; nothing to report.
+async function shareRoom(code) {
+  try {
+    await Share.share({
+      title: "Join my CrewMap room",
+      message: shareMessage(code),
+    });
+  } catch {
+    // The share sheet couldn't open; Copy next to the code still works.
+  }
 }
 
 const styles = StyleSheet.create({
