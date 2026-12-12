@@ -105,7 +105,7 @@ export default function FriendsPanel() {
             style={[styles.panel, { width: panelWidth }, panelStyle]}
           >
             {/* Styling classes on a plain View; the animated one only moves. */}
-            <View className="flex-1 rounded-l-[32px] bg-brand-white px-5 pt-safe-offset-4 pb-safe-offset-4">
+            <View className="flex-1 rounded-l-[32px] bg-brand-white px-5 pt-safe pb-safe-offset-4">
               <PanelContent code={session?.code} onClose={closeFriends} />
             </View>
           </Animated.View>

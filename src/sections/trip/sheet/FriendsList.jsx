@@ -85,7 +85,11 @@ function FriendRow({ friend, onPress }) {
       className="flex-row items-center gap-3 rounded-2xl px-1 active:bg-black/5"
       style={{ height: ROW_HEIGHT }}
     >
-      <FriendAvatar initials={friend.initials} offline={friend.offline} />
+      <FriendAvatar
+        initials={friend.initials}
+        offline={friend.offline}
+        dot={dot}
+      />
       <View className="flex-1 gap-0.5">
         <View className="flex-row items-center gap-2">
           <Text
@@ -94,7 +98,6 @@ function FriendRow({ friend, onPress }) {
           >
             {friend.name}
           </Text>
-          <View className={`h-2 w-2 rounded-full ${dot}`} />
           <Text className="font-helvetica text-xs text-black/50">{label}</Text>
         </View>
         {/* Their travel mode's icon, then the numbers. */}

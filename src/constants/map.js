@@ -28,6 +28,12 @@ export const FRIEND_EDGE_COLOR = "#FFFFFF";
 // Offline friends (lost internet, closed the app) are drawn this faded.
 export const FRIEND_OFFLINE_OPACITY = 0.4;
 
+// Which map markers draw on top (higher wins), whatever order they appeared
+// in: this phone's own arrow always over friends, like its route over
+// theirs. Markers are otherwise drawn in the order they're added, so a
+// friend who shows up later would cover it.
+export const MARKER_Z = { friend: 1, user: 2 };
+
 // [longitude, latitude] maps open on when the user's position is unknown.
 export const DEFAULT_CENTER = [80.2707, 13.0827];
 

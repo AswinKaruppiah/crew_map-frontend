@@ -5,6 +5,7 @@ import { useDerivedValue, useSharedValue } from "react-native-reanimated";
 
 import Show from "@/components/Show";
 import UserDot from "@/components/UserDot";
+import { MARKER_Z } from "@/constants/map";
 import useAnimatedLngLat from "@/hooks/useAnimatedLngLat";
 import useHeading from "@/hooks/useHeading";
 import useUserLocation from "@/hooks/useUserLocation";
@@ -41,7 +42,13 @@ function UserMarker({ bearing, showArrow, onRouteLngLat }) {
   if (!lngLat) return null;
 
   return (
-    <Marker id="user-location" lngLat={lngLat} anchor="center">
+    <Marker
+      id="user-location"
+      lngLat={lngLat}
+      anchor="center"
+      // Always above friends' avatars.
+      style={{ zIndex: MARKER_Z.user }}
+    >
       {/* Square box so the beam rotates around the dot's centre.
           collapsable={false}: without it React Native flattens this layout-only
           View away, and the Marker positions the beam and dot separately. */}

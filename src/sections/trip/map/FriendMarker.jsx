@@ -2,6 +2,7 @@ import { Marker } from "@maplibre/maplibre-react-native";
 import { memo } from "react";
 
 import FriendAvatar from "@/components/FriendAvatar";
+import { MARKER_Z } from "@/constants/map";
 import useAnimatedLngLat from "@/hooks/useAnimatedLngLat";
 
 // A friend on the map: their avatar (black, initials in white, white
@@ -13,7 +14,13 @@ function FriendMarker({ phone, initials, lngLat, offline }) {
   if (!shown) return null;
 
   return (
-    <Marker id={`friend-${phone}`} lngLat={shown} anchor="center">
+    <Marker
+      id={`friend-${phone}`}
+      lngLat={shown}
+      anchor="center"
+      // Under this phone's own arrow (see MARKER_Z).
+      style={{ zIndex: MARKER_Z.friend }}
+    >
       <FriendAvatar initials={initials} offline={offline} />
     </Marker>
   );

@@ -28,9 +28,13 @@ export default function RecentRooms({ onJoin, joining }) {
           contentContainerClassName="gap-2 pb-4"
           showsVerticalScrollIndicator={false}
         >
-          {rooms.map((room) => (
+          {/* Keyed by position, not code: joining moves a room to the top
+              while this screen is still showing, and Android's renderer
+              crashed moving the native cards ("child already has a
+              parent"). By position, each card just updates its text. */}
+          {rooms.map((room, index) => (
             <Pressable
-              key={room.code}
+              key={index}
               onPress={() => onJoin(room.code)}
               disabled={!!joining}
               accessibilityRole="button"
