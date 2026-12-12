@@ -2,6 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { BackHandler, View } from "react-native";
 
+import { useRoom } from "@/context/room/RoomContext";
 import { TripProvider, useTrip } from "@/context/trip/TripContext";
 import useAppToast from "@/hooks/useAppToast";
 import useMemberLeftToast from "@/hooks/useMemberLeftToast";
@@ -28,7 +29,15 @@ export default function TripView() {
 }
 
 function TripLayout() {
-  const { screenHeight, destination, started, arrived, clearStep } = useTrip();
+  const {
+    screenHeight,
+    destination,
+    started,
+    arrived,
+    canClear,
+    clearStep,
+  } = useTrip();
+  const code = useRoom().session?.code;
   const { toast } = useAppToast();
   const lastHintAt = useRef(0);
   const [exitOpen, setExitOpen] = useState(false);
@@ -41,7 +50,8 @@ function TripLayout() {
   // leave the app). During a trip it stays put and a toast says to tap Stop
   // (End trip once arrived).
   // While the sheet is open, back works like its X: the routes first, then
-  // the pin. Once the sheet is closed, it asks before leaving. Only while
+  // the pin. In a room the pin can't be cleared, so after the routes a toast
+  // points to Leave. Once the sheet is closed, it asks before leaving. Only while
   // the map is the screen on show; on other tabs back works as usual.
   useFocusEffect(
     useCallback(() => {
@@ -49,19 +59,26 @@ function TripLayout() {
         "hardwareBackPress",
         () => {
           if (router.canGoBack()) return false; // normal back
-          if (started) {
-            // Stop (or End trip) ends the trip; say so instead of nothing.
-            // Once per few seconds, so repeated presses don't stack toasts.
+          // Stays put with a hint instead of doing nothing. Once per few
+          // seconds, so repeated presses don't stack toasts.
+          const hint = (label, description) => {
             const now = Date.now();
-            if (now - lastHintAt.current < HINT_GAP_MS) return true;
+            if (now - lastHintAt.current < HINT_GAP_MS) return;
             lastHintAt.current = now;
-            toast.show({
-              variant: "default",
-              label: "Trip in progress",
-              description: arrived
-                ? "Tap End trip to finish."
-                : "Tap Stop to end the trip.",
-            });
+            toast.show({ variant: "default", label, description });
+          };
+          // Stop (or End trip) ends the trip.
+          if (started) {
+            hint(
+              "Trip in progress",
+              arrived ? "Tap End trip to finish." : "Tap Stop to end the trip.",
+            );
+            return true;
+          }
+          // In a room with only its pin left (it can't be cleared): Leave
+          // (bottom-left) takes the user out of the room.
+          if (destination && !canClear) {
+            hint(`You're in room ${code}`, "Tap Leave to leave the room.");
             return true;
           }
           if (destination) clearStep();
@@ -70,7 +87,7 @@ function TripLayout() {
         },
       );
       return () => subscription.remove();
-    }, [destination, started, arrived, clearStep, toast]),
+    }, [destination, started, arrived, canClear, code, clearStep, toast]),
   );
 
   return (
