@@ -1,4 +1,10 @@
-import { ChevronRight, RotateCw, UsersRound } from "lucide-react-native";
+import {
+  ChevronRight,
+  RotateCw,
+  TriangleAlert,
+  UsersRound,
+  WifiOff,
+} from "lucide-react-native";
 import {
   ActivityIndicator,
   Pressable,
@@ -130,38 +136,68 @@ function RoomsLoading({ count }) {
   );
 }
 
-function NoRooms() {
+function RoomsNotice({
+  Icon,
+  iconColor,
+  badgeClassName,
+  title,
+  message,
+  children,
+}) {
   return (
-    <View className="items-center gap-1 rounded-2xl bg-black/5 px-4 py-5">
-      <Text className="font-helvetica-medium text-sm text-brand-black">
-        No recent rooms
-      </Text>
-      <Text className="text-center font-helvetica text-xs text-black/50">
-        Rooms you join show up here. Rooms close after 24 h with no activity.
-      </Text>
+    <View className="items-center gap-3 px-4 py-5">
+      <View
+        className={`h-12 w-12 items-center justify-center rounded-full ${badgeClassName}`}
+      >
+        <Icon size={22} color={iconColor} strokeWidth={1.75} />
+      </View>
+      <View className="items-center gap-1">
+        <Text className="text-center font-helvetica-medium text-base text-brand-black">
+          {title}
+        </Text>
+        <Text className="text-center font-helvetica text-sm leading-5 text-black/50">
+          {message}
+        </Text>
+      </View>
+      {children}
     </View>
   );
 }
 
-// Like the route error in the trip sheet: a message and Try again.
+function NoRooms() {
+  return (
+    <RoomsNotice
+      Icon={UsersRound}
+      iconColor="rgba(0,0,0,0.6)"
+      badgeClassName="bg-brand-gray"
+      title="No recent rooms"
+      message="Rooms you join show up here. Rooms close after 24 h with no activity."
+    />
+  );
+}
+
+// Shown when checking saved rooms fails: an icon, message and Try again.
 function RoomsError({ error, retrying, onRetry }) {
-  const message = isNetworkError(error)
-    ? "No internet connection"
-    : "Couldn't check your rooms";
+  const network = isNetworkError(error);
 
   return (
-    <View className="min-h-[64px] flex-row items-center gap-3 rounded-2xl bg-red-50 px-4 py-2.5">
-      <Text
-        numberOfLines={2}
-        className="flex-1 font-helvetica text-sm text-red-600"
-      >
-        {message}
-      </Text>
+    <RoomsNotice
+      Icon={network ? WifiOff : TriangleAlert}
+      iconColor="#DC2626"
+      badgeClassName="bg-red-50"
+      title={network ? "No internet connection" : "Couldn't check your rooms"}
+      message={
+        network
+          ? "Check your connection and try again."
+          : "Something went wrong. Please try again."
+      }
+    >
       <Pressable
         onPress={onRetry}
         disabled={retrying}
         accessibilityRole="button"
-        className={`h-9 flex-row items-center gap-1.5 rounded-full bg-brand-white px-3 active:opacity-70 ${
+        accessibilityState={{ busy: retrying }}
+        className={`mt-1 h-9 flex-row items-center gap-1.5 rounded-full bg-red-50 px-4 active:opacity-70 ${
           retrying ? "opacity-60" : ""
         }`}
       >
@@ -173,6 +209,6 @@ function RoomsError({ error, retrying, onRetry }) {
           </Show>
         </Text>
       </Pressable>
-    </View>
+    </RoomsNotice>
   );
 }
