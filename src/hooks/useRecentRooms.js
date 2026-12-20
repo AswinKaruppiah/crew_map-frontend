@@ -14,20 +14,38 @@ function subscribe(listener) {
 }
 const getRooms = () => current;
 
+// The saved rooms right now, outside React (for the active-rooms check).
+export const getRecentRooms = getRooms;
+
+function save(rooms) {
+  current = rooms;
+  listeners.forEach((listener) => listener());
+  Storage.setItemSync(RECENT_ROOMS_KEY, JSON.stringify(current));
+}
+
+// Drops the rooms the server no longer has. Only codes that were `checked`
+// can go: a room joined while the check was running stays.
+export function removeGoneRooms(checked, active) {
+  const gone = checked.filter((code) => !active.includes(code));
+  if (gone.length === 0) return;
+  save(current.filter((room) => !gone.includes(room.code)));
+}
+
 // The rooms this phone created or joined, newest first: { code, joinedAt }.
 // A shortcut for joining again with a tap instead of typing the code.
 // addRoom(code) puts one at the top (the same code again moves up instead
-// of showing twice).
+// of showing twice). Rooms that no longer exist are dropped by
+// useActiveRooms.
 export default function useRecentRooms() {
   const rooms = useSyncExternalStore(subscribe, getRooms);
 
   const addRoom = useCallback((code) => {
-    current = [
-      { code, joinedAt: Date.now() },
-      ...current.filter((recent) => recent.code !== code),
-    ].slice(0, MAX_ROOMS);
-    listeners.forEach((listener) => listener());
-    Storage.setItemSync(RECENT_ROOMS_KEY, JSON.stringify(current));
+    save(
+      [
+        { code, joinedAt: Date.now() },
+        ...current.filter((recent) => recent.code !== code),
+      ].slice(0, MAX_ROOMS),
+    );
   }, []);
 
   return { rooms, addRoom };

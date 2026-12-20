@@ -1,18 +1,35 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Phone } from "lucide-react-native";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 
 import FriendAvatar from "@/components/FriendAvatar";
 import Show from "@/components/Show";
 import { friendStatusOf } from "@/constants/friendStatus";
 import { TRAVEL_MODES } from "@/constants/travelModes";
 import { useTrip } from "@/context/trip/TripContext";
+import useAppToast from "@/hooks/useAppToast";
 import useFriends from "@/hooks/useFriends";
 import useFriendsList from "@/hooks/useFriendsList";
 import { formatDistance, formatDuration, formatSpeed } from "@/utils/format";
 
 const ROW_HEIGHT = 56;
 
+// Opens the phone's dialer with the number filled in (the user still taps
+// call there). The number is the one they saved on their Profile tab.
+async function callFriend(friend, toast) {
+  try {
+    await Linking.openURL(`tel:${friend.phone}`);
+  } catch {
+    toast.show({
+      variant: "danger",
+      label: "Couldn't open the dialer",
+      description: `Call ${friend.name} on ${friend.phone}.`,
+    });
+  }
+}
+
 // Everyone else in the room, in the friends panel: avatar, name, travel
-// mode, status, and once they've started the distance and time left (plus
+// mode, status, their phone number with a call button, and once they've
+// started the distance and time left (plus
 // speed while on the way). Shows a friend as soon as they join. Fills the
 // space it's given and scrolls past that. Tapping one who has a position
 // fits them and their route still ahead (as drawn on the map) on screen,
@@ -71,6 +88,7 @@ function ModeIcon({ Icon }) {
 }
 
 function FriendRow({ friend, onPress }) {
+  const { toast } = useAppToast();
   const { label, dot } = friendStatusOf(friend);
   const info = details(friend);
   // How they travel (car / cycle / walk), as in the mode picker.
@@ -82,8 +100,8 @@ function FriendRow({ friend, onPress }) {
       disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={`${friend.name}, ${mode ? `${mode.label}, ` : ""}${label}`}
-      className="flex-row items-center gap-3 rounded-2xl px-1 active:bg-black/5"
-      style={{ height: ROW_HEIGHT }}
+      className="flex-row items-start gap-3 rounded-2xl px-1 py-2.5 active:bg-black/5"
+      style={{ minHeight: ROW_HEIGHT }}
     >
       <FriendAvatar
         initials={friend.initials}
@@ -118,6 +136,23 @@ function FriendRow({ friend, onPress }) {
             </View>
           </Show.If>
         </Show>
+        {/* The number as a small call pill under the details. Its own
+            button inside the row: calling doesn't move the map. */}
+        <Pressable
+          onPress={() => callFriend(friend, toast)}
+          accessibilityRole="button"
+          accessibilityLabel={`Call ${friend.name}, ${friend.phone}`}
+          hitSlop={4}
+          className="mt-2 flex-row items-center justify-center gap-2 self-stretch rounded-full border border-brand-black bg-transparent px-3.5 py-2 active:bg-black/5"
+        >
+          <Phone size={15} color="#000000" strokeWidth={2} />
+          <Text
+            numberOfLines={1}
+            className="font-helvetica-medium text-sm text-brand-black"
+          >
+            {friend.phone}
+          </Text>
+        </Pressable>
       </View>
     </Pressable>
   );
