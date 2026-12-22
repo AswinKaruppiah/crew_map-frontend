@@ -30,14 +30,17 @@ export default function TripSummary() {
     arrived,
     stopTrip,
     endTrip,
+    ended,
+    routeAgain,
   } = useTrip();
   const route = routeQuery.data?.routes[selectedRoute];
-  if (!route) return null;
+  // After End trip the routes are gone, but "You've arrived" stays.
+  if (!route && !ended) return null;
 
   return (
     <Show>
-      <Show.If isTrue={arrived}>
-        <Arrived onEnd={endTrip} />
+      <Show.If isTrue={arrived || ended}>
+        <Arrived ended={ended} onEnd={endTrip} onRouteAgain={routeAgain} />
       </Show.If>
       <Show.Else>
         <Remaining {...(remaining ?? route)} speed={speed} onStop={stopTrip} />
@@ -106,7 +109,7 @@ function RoomIfIn() {
   );
 }
 
-function Arrived({ onEnd }) {
+function Arrived({ ended, onEnd, onRouteAgain }) {
   const { destination } = useTrip();
   // The name from the Profile tab, if the user has saved one.
   const name = useProfile().profile.name.trim();
@@ -132,14 +135,25 @@ function Arrived({ onEnd }) {
           </Text>
         </View>
       </View>
+      {/* After End trip: Route again in its place, back to Directions. */}
       <Pressable
-        onPress={onEnd}
+        onPress={ended ? onRouteAgain : onEnd}
         className="h-12 flex-row items-center justify-center gap-2 rounded-full bg-brand-black active:opacity-80"
       >
-        <CircleCheck size={18} color="#FFFFFF" strokeWidth={1.75} />
-        <Text className="font-helvetica text-base text-brand-white">
-          End trip
-        </Text>
+        <Show>
+          <Show.If isTrue={ended}>
+            <Route size={18} color="#FFFFFF" strokeWidth={1.75} />
+            <Text className="font-helvetica text-base text-brand-white">
+              Route again
+            </Text>
+          </Show.If>
+          <Show.Else>
+            <CircleCheck size={18} color="#FFFFFF" strokeWidth={1.75} />
+            <Text className="font-helvetica text-base text-brand-white">
+              End trip
+            </Text>
+          </Show.Else>
+        </Show>
       </Pressable>
       {/* Waiting at the pin: who's still on the way. */}
       <RoomIfIn />

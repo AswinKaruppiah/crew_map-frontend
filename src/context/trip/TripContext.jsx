@@ -14,6 +14,7 @@ import { DEFAULT_TRAVEL_MODE } from "@/constants/travelModes";
 import { useRoom } from "@/context/room/RoomContext";
 import useArrival from "@/hooks/useArrival";
 import useHistory from "@/hooks/useHistory";
+import useRecentRooms from "@/hooks/useRecentRooms";
 import useRoute from "@/hooks/useRoute";
 import useRouteProgress from "@/hooks/useRouteProgress";
 import useTripCamera from "@/hooks/useTripCamera";
@@ -60,6 +61,8 @@ export function TripProvider({ children }) {
 
   // Each Start goes into the History tab's list.
   const { addTrip } = useHistory();
+  // Saved rooms: End trip marks the room arrived, Route again clears it.
+  const { rooms, setArrived } = useRecentRooms();
 
   // True once Start is tapped; Stop or a cleared pin ends it.
   const [started, setStarted] = useState(false);
@@ -92,11 +95,28 @@ export function TripProvider({ children }) {
     setStarted(false);
     requestRoutes();
   }, [requestRoutes]);
-  // End trip at the destination: the routes go, the pin stays.
+  // In a room, after End trip: the sheet stays on "You've arrived" (Route
+  // again instead of End trip), location keeps going to friends and the
+  // camera keeps the user centered. Route again (or a cleared pin, or
+  // leaving the room) ends it.
+  const [ended, setEnded] = useState(false);
+  if (ended && (!destination || !session)) setEnded(false);
+  // End trip at the destination: the routes go, the pin stays. Not in a
+  // room: straight back to the Directions sheet.
   const endTrip = useCallback(() => {
     setStarted(false);
+    if (session) {
+      setEnded(true);
+      setArrived(session.code, true);
+    }
     clearRoutes();
-  }, [clearRoutes]);
+  }, [session, clearRoutes, setArrived]);
+  // Back to the Directions sheet, to navigate again. The trip is no longer
+  // arrived, so coming back to this room opens the normal sheet.
+  const routeAgain = useCallback(() => {
+    setEnded(false);
+    if (session) setArrived(session.code, false);
+  }, [session, setArrived]);
   const pauseFollow = useCallback(() => setFollowing(false), []);
 
   // Distance and time left during the trip, live from GPS, the part of the
@@ -163,6 +183,12 @@ export function TripProvider({ children }) {
     if (roomPin && !sameLngLat(roomPin.lngLat, destination?.lngLat)) {
       setDestination({ name: roomPin.name, lngLat: roomPin.lngLat });
     }
+    // Back in a room marked arrived (End trip in it): straight to the
+    // "You've arrived" sheet.
+    const arrivedHere = rooms.some(
+      (recent) => recent.code === room?.code && recent.arrived,
+    );
+    if (arrivedHere && !started) setEnded(true);
   }
 
   const clearDestination = useCallback(() => {
@@ -234,20 +260,24 @@ export function TripProvider({ children }) {
   // routes are fitted instead (above).
   const pin = destination?.lngLat;
   useEffect(() => {
-    if (pin && !routesRequested && !started) showPin(pin, sheetHeight);
-  }, [pin, routesRequested, started, sheetHeight, showPin]);
+    if (pin && !routesRequested && !started && !ended) {
+      showPin(pin, sheetHeight);
+    }
+  }, [pin, routesRequested, started, ended, sheetHeight, showPin]);
 
   // Follow the user on each GPS update. Vehicles turn the map with their
   // direction of travel; walkers keep the map as it is (their cone shows
-  // which way the phone faces).
-  const turnWithTravel = mode !== "foot-walking";
+  // which way the phone faces). After End trip: centered only, the map's
+  // angle stays as it is.
+  const turnWithTravel = started && mode !== "foot-walking";
   useEffect(() => {
     // On the route line, follow the arrow's spot on it (see UserMarker).
     const here = onRouteLngLat ?? userLngLat;
-    if (!started || !following || !here) return;
+    if (!(started || ended) || !following || !here) return;
     followUser(here, turnWithTravel ? userCourse : null, sheetHeight);
   }, [
     started,
+    ended,
     following,
     onRouteLngLat,
     userLngLat,
@@ -260,9 +290,9 @@ export function TripProvider({ children }) {
   // The locate button: during a trip it goes back to following, otherwise it
   // centres on the user once.
   const locate = useCallback(() => {
-    if (started) setFollowing(true);
+    if (started || ended) setFollowing(true);
     else centerOnUser();
-  }, [started, centerOnUser]);
+  }, [started, ended, centerOnUser]);
 
   // The sheet writes its top edge here on every frame; with the screen height,
   // the map buttons work out how far to lift to stay above it.
@@ -302,6 +332,8 @@ export function TripProvider({ children }) {
       startTrip,
       stopTrip,
       endTrip,
+      ended, // End trip tapped; true until Route again
+      routeAgain,
       remaining, // { distance, duration } left, or null
       ahead, // [lng, lat] points of the route still ahead, or null
       onRouteLngLat, // the user's spot on the route line, or null when off it
@@ -339,6 +371,8 @@ export function TripProvider({ children }) {
       startTrip,
       stopTrip,
       endTrip,
+      ended,
+      routeAgain,
       remaining,
       ahead,
       onRouteLngLat,

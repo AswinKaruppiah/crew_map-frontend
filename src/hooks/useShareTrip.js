@@ -11,11 +11,12 @@ const LOCATION_EVERY = 2_000;
 //   not-started  hasn't tapped Start yet
 //   driving      trip running
 //   arrived      reached the pin (the app's own arrival rule, see useArrival);
-//                stays after End trip
+//                stays after End trip, and when back in that room
 //   stopped      tapped Stop before reaching the pin
 // Start again after Stop: driving again.
-function nextStatus(previous, started, arrived) {
+function nextStatus(previous, started, arrived, ended) {
   if (started) return arrived ? "arrived" : "driving";
+  if (ended) return "arrived";
   if (previous === "driving") return "stopped";
   return previous;
 }
@@ -34,6 +35,7 @@ export default function useShareTrip() {
   const {
     started,
     arrived,
+    ended,
     destination,
     mode,
     routeQuery,
@@ -47,6 +49,9 @@ export default function useShareTrip() {
 
   const route = routeQuery.data?.routes[selectedRoute];
   const sharing = started && connected && !!route;
+  // The position also keeps going after End trip, so friends see the user
+  // walk over to them.
+  const sharingLocation = connected && ((started && !!route) || ended);
 
   // The position as friends get it. Until the first GPS fix on the route,
   // the whole route's numbers (the same the sheet shows); none once the
@@ -80,16 +85,16 @@ export default function useShareTrip() {
   // The position, on GPS updates, skipping any within 2 s of the last one.
   const lastSent = useRef(0);
   useEffect(() => {
-    if (!sharing || !userLngLat) return;
+    if (!sharingLocation || !userLngLat) return;
     const now = Date.now();
     if (now - lastSent.current < LOCATION_EVERY) return;
     lastSent.current = now;
     shareLocation(liveNow());
-  }, [sharing, userLngLat, shareLocation]);
+  }, [sharingLocation, userLngLat, shareLocation]);
 
   // The status, worked out while rendering from the trip.
   const [status, setStatus] = useState("not-started");
-  const next = nextStatus(status, started, arrived);
+  const next = nextStatus(status, started, arrived, ended);
   if (next !== status) setStatus(next);
 
   // Always kept in the room context, in a room or not: the next join or

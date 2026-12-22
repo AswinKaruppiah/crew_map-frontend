@@ -32,6 +32,7 @@ export default function DestinationSheet() {
     routeQuery,
     showDirections,
     started,
+    ended,
     startTrip,
     sheetTop,
     setSheetHeight,
@@ -85,9 +86,10 @@ export default function DestinationSheet() {
           >
             {/* Room at the top, now there is no handle bar. */}
             <View className="pt-4">
-              {/* Once the trip is started: only its time, distance and Stop. */}
+              {/* Once the trip is started: only its time, distance and Stop.
+                  After End trip: still "You've arrived" (Route again). */}
               <Show>
-                <Show.If isTrue={started}>
+                <Show.If isTrue={started || ended}>
                   <TripSummary />
                 </Show.If>
                 <Show.Else>
