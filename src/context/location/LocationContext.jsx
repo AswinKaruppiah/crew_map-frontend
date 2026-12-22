@@ -12,6 +12,13 @@ const MIN_COURSE_SPEED = 1.4;
 // Slower than that, the direction is taken from the user's own movement once
 // they've gone this far — well past the few meters GPS wanders when still.
 const COURSE_FROM_MOVE_METERS = 10;
+// No GPS fix for this long counts as stopped. Fixes only come after moving
+// 1 m (distanceInterval), so standing still sends none and the last speed,
+// from slowing down, would otherwise stay on screen.
+const STOPPED_AFTER_MS = 3000;
+// Only watched below this speed (m/s, 10 km/h): stopping always slows down
+// through it first, and faster than it fixes keep coming anyway.
+const SLOW_SPEED = 10 / 3.6;
 
 // True if the location permission is precise, not approximate.
 function isPrecise(permission) {
@@ -43,6 +50,8 @@ export function LocationProvider({ children }) {
     // Where the user was when the direction was last set; slow movement is
     // measured from here.
     let anchor = null;
+    // Sets the speed to 0 once fixes stop coming (see STOPPED_AFTER_MS).
+    let stoppedTimer = null;
 
     Location.watchPositionAsync(
       // Real-time: a new fix about every second, or after moving 1 m.
@@ -57,6 +66,10 @@ export function LocationProvider({ children }) {
         setUserSpeed(
           coords.speed != null && coords.speed >= 0 ? coords.speed : null,
         );
+        clearTimeout(stoppedTimer);
+        if (coords.speed != null && coords.speed < SLOW_SPEED) {
+          stoppedTimer = setTimeout(() => setUserSpeed(0), STOPPED_AFTER_MS);
+        }
         // speed / heading are null or -1 when the phone doesn't know them.
         if (coords.speed >= MIN_COURSE_SPEED && coords.heading >= 0) {
           // Fast enough: the phone's own direction is good.
@@ -81,6 +94,7 @@ export function LocationProvider({ children }) {
 
     return () => {
       stopped = true;
+      clearTimeout(stoppedTimer);
       subscription?.remove();
     };
   }, []);
