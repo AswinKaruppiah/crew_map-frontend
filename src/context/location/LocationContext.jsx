@@ -157,9 +157,13 @@ export function LocationProvider({ children }) {
     setLocating(true);
     try {
       // The phone's cached position is instant; a fresh GPS fix can take seconds.
+      // Use the cache only if it's recent and close enough. An old one may be
+      // from somewhere the user has since left (e.g. another city).
       const { coords } =
-        (await Location.getLastKnownPositionAsync()) ??
-        (await Location.getCurrentPositionAsync());
+        (await Location.getLastKnownPositionAsync({
+          maxAge: 60_000,
+          requiredAccuracy: 100,
+        })) ?? (await Location.getCurrentPositionAsync());
       const lngLat = [coords.longitude, coords.latitude];
       setUserLngLat(lngLat);
       return lngLat;
