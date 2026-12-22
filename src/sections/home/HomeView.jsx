@@ -6,6 +6,7 @@ import { View } from "react-native";
 import logoWithBg from "@/assets/logo/logo-with-bg.png";
 
 import useUserLocation from "@/hooks/useUserLocation";
+import { askToShowNotification } from "@/services/backgroundLocation";
 
 import GetStartedButton from "./GetStartedButton";
 import HomeHero from "./HomeHero";
@@ -23,6 +24,9 @@ export default function HomeView() {
     const alreadyFound = userLngLat !== null;
     const lngLat = await locateUser();
     if (!lngLat) return;
+    // Right after location, so both questions come together here and not
+    // in the middle of starting a trip. Its answer doesn't block anything.
+    await askToShowNotification();
 
     if (alreadyFound) {
       router.replace("/trip");

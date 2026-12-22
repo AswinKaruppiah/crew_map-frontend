@@ -3,6 +3,7 @@ import { createContext, useCallback, useMemo, useState } from "react";
 import { Linking, Platform, ToastAndroid } from "react-native";
 
 import useAppToast from "@/hooks/useAppToast";
+import { addBackgroundLocationListener } from "@/services/backgroundLocation";
 import { bearingDegrees, distanceMeters } from "@/utils/geo";
 
 export const LocationContext = createContext(null);
@@ -53,6 +54,31 @@ export function LocationProvider({ children }) {
     // Sets the speed to 0 once fixes stop coming (see STOPPED_AFTER_MS).
     let stoppedTimer = null;
 
+    const handleFix = (coords) => {
+      const here = [coords.longitude, coords.latitude];
+      setUserLngLat(here);
+      setUserSpeed(
+        coords.speed != null && coords.speed >= 0 ? coords.speed : null,
+      );
+      clearTimeout(stoppedTimer);
+      if (coords.speed != null && coords.speed < SLOW_SPEED) {
+        stoppedTimer = setTimeout(() => setUserSpeed(0), STOPPED_AFTER_MS);
+      }
+      // speed / heading are null or -1 when the phone doesn't know them.
+      if (coords.speed >= MIN_COURSE_SPEED && coords.heading >= 0) {
+        // Fast enough: the phone's own direction is good.
+        setUserCourse(coords.heading);
+        anchor = here;
+      } else if (!anchor) {
+        anchor = here;
+      } else if (distanceMeters(anchor, here) >= COURSE_FROM_MOVE_METERS) {
+        // Slow, but moved far enough: point from where they were to here.
+        // Standing still never gets here, so the last direction stays.
+        setUserCourse(bearingDegrees(anchor, here));
+        anchor = here;
+      }
+    };
+
     Location.watchPositionAsync(
       // Real-time: a new fix about every second, or after moving 1 m.
       {
@@ -60,30 +86,7 @@ export function LocationProvider({ children }) {
         timeInterval: 1000,
         distanceInterval: 1,
       },
-      ({ coords }) => {
-        const here = [coords.longitude, coords.latitude];
-        setUserLngLat(here);
-        setUserSpeed(
-          coords.speed != null && coords.speed >= 0 ? coords.speed : null,
-        );
-        clearTimeout(stoppedTimer);
-        if (coords.speed != null && coords.speed < SLOW_SPEED) {
-          stoppedTimer = setTimeout(() => setUserSpeed(0), STOPPED_AFTER_MS);
-        }
-        // speed / heading are null or -1 when the phone doesn't know them.
-        if (coords.speed >= MIN_COURSE_SPEED && coords.heading >= 0) {
-          // Fast enough: the phone's own direction is good.
-          setUserCourse(coords.heading);
-          anchor = here;
-        } else if (!anchor) {
-          anchor = here;
-        } else if (distanceMeters(anchor, here) >= COURSE_FROM_MOVE_METERS) {
-          // Slow, but moved far enough: point from where they were to here.
-          // Standing still never gets here, so the last direction stays.
-          setUserCourse(bearingDegrees(anchor, here));
-          anchor = here;
-        }
-      },
+      ({ coords }) => handleFix(coords),
     )
       .then((sub) => {
         // The screen may have closed before watching started.
@@ -92,10 +95,15 @@ export function LocationProvider({ children }) {
       })
       .catch(() => {});
 
+    // This watch pauses when the app leaves the screen. During a trip the
+    // background task (see backgroundLocation) sends fixes then instead.
+    const stopBackground = addBackgroundLocationListener(handleFix);
+
     return () => {
       stopped = true;
       clearTimeout(stoppedTimer);
       subscription?.remove();
+      stopBackground();
     };
   }, []);
 

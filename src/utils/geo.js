@@ -13,6 +13,21 @@ export function distanceMeters([lng1, lat1], [lng2, lat2]) {
   return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(a));
 }
 
+// How many screen points (dp) the map moved between two [lng, lat] centres
+// at `zoom`. MapLibre's world is 512 points wide at zoom 0, doubling with
+// each zoom level.
+export function screenDistance(from, to, zoom) {
+  const metersPerPoint =
+    (2 * Math.PI * EARTH_RADIUS_METERS * Math.cos(toRadians(from[1]))) /
+    (512 * 2 ** zoom);
+  return distanceMeters(from, to) / metersPerPoint;
+}
+
+// The smallest turn between two bearings, in degrees (0..180).
+export function bearingDifference(a, b) {
+  return Math.abs(((a - b + 540) % 360) - 180);
+}
+
 // Distance along a line of [lng, lat] points, from its start to each point.
 export function cumulativeDistances(line) {
   const cumulative = [0];

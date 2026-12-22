@@ -4,6 +4,8 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useReducer,
+  useRef,
   useState,
 } from "react";
 import { useLocalSearchParams } from "expo-router";
@@ -19,6 +21,11 @@ import useRoute from "@/hooks/useRoute";
 import useRouteProgress from "@/hooks/useRouteProgress";
 import useTripCamera from "@/hooks/useTripCamera";
 import useUserLocation from "@/hooks/useUserLocation";
+import {
+  askToShowNotification,
+  startBackgroundLocation,
+  stopBackgroundLocation,
+} from "@/services/backgroundLocation";
 import { boundsOf } from "@/utils/geo";
 
 const TripContext = createContext(null);
@@ -84,6 +91,9 @@ export function TripProvider({ children }) {
   // if one fails, its message shows and the trip doesn't start.
   const startTrip = useCallback(async () => {
     if (!(await locateUser())) return;
+    // Before anything changes on screen: the system dialog pauses the app,
+    // and a sheet or camera animation running under it breaks the screen.
+    await askToShowNotification();
     setStarted(true);
     setFollowing(true);
     // Saved to History in the background; doesn't hold up the trip.
@@ -117,7 +127,37 @@ export function TripProvider({ children }) {
     setEnded(false);
     if (session) setArrived(session.code, false);
   }, [session, setArrived]);
-  const pauseFollow = useCallback(() => setFollowing(false), []);
+  // The map's angle from before the user's touch turned it, given back when
+  // following comes back (see the follow effect). Without it, a walker (or a
+  // vehicle with no direction yet) would keep the angle the fingers left.
+  const restoreBearing = useRef(null);
+  // A touch moved the map on purpose: stop following; `bearing` is the
+  // angle from before it, for the locate button to give back.
+  const pauseFollow = useCallback((bearing) => {
+    restoreBearing.current = bearing ?? null;
+    setFollowing(false);
+  }, []);
+  // A touch that moved the map a little but didn't stop following: put the
+  // camera back on the user now (the follow effect below runs again),
+  // instead of waiting for a GPS fix that may not come while standing still.
+  const [snapBackCount, bumpSnapBack] = useReducer((count) => count + 1, 0);
+  const snapBack = useCallback((bearing) => {
+    restoreBearing.current = bearing ?? null;
+    bumpSnapBack();
+  }, []);
+
+  // GPS keeps going with the screen off or the app in the background (a
+  // notification shows meanwhile): during a trip, and after End trip in a
+  // room, where friends still get the location. Stops with them, or when
+  // the trip screen closes.
+  const keepLocating = started || ended;
+  useEffect(() => {
+    if (!keepLocating) return;
+    startBackgroundLocation();
+    return () => {
+      stopBackgroundLocation();
+    };
+  }, [keepLocating]);
 
   // Distance and time left during the trip, live from GPS, the part of the
   // route still ahead, and the user's spot on it; going off the route asks
@@ -274,7 +314,12 @@ export function TripProvider({ children }) {
     // On the route line, follow the arrow's spot on it (see UserMarker).
     const here = onRouteLngLat ?? userLngLat;
     if (!(started || ended) || !following || !here) return;
-    followUser(here, turnWithTravel ? userCourse : null, sheetHeight);
+    // The direction of travel when there is one; otherwise, once, the angle
+    // from before a touch turned the map (then it's left as it is again).
+    const course =
+      (turnWithTravel ? userCourse : null) ?? restoreBearing.current;
+    restoreBearing.current = null;
+    followUser(here, course, sheetHeight);
   }, [
     started,
     ended,
@@ -285,6 +330,7 @@ export function TripProvider({ children }) {
     turnWithTravel,
     sheetHeight,
     followUser,
+    snapBackCount,
   ]);
 
   // The locate button: during a trip it goes back to following, otherwise it
@@ -309,6 +355,7 @@ export function TripProvider({ children }) {
       showStreetMap,
       centerOnUser: locate,
       pauseFollow,
+      snapBack,
       fitOnMap,
       // Friends panel
       friendsOpen,
@@ -352,6 +399,7 @@ export function TripProvider({ children }) {
       showStreetMap,
       locate,
       pauseFollow,
+      snapBack,
       fitOnMap,
       friendsOpen,
       openFriends,

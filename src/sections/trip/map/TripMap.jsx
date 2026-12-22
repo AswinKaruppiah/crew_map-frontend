@@ -1,5 +1,5 @@
 import { Camera, Map } from "@maplibre/maplibre-react-native";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 
@@ -7,12 +7,19 @@ import Show from "@/components/Show";
 import { MAP_STYLE } from "@/constants/map";
 import { useTrip } from "@/context/trip/TripContext";
 import useSatelliteStyle from "@/hooks/useSatelliteStyle";
+import { bearingDifference, screenDistance } from "@/utils/geo";
 
 import DestinationMarker from "./DestinationMarker";
 import Friends from "./Friends";
 import RouteLine from "./RouteLine";
 import SatelliteStatus from "./SatelliteStatus";
 import UserMarker from "./UserMarker";
+
+// How far a touch must move the map to stop following the user: a drag
+// (screen points), a pinch (zoom levels) or a turn (degrees).
+const FOLLOW_BREAK_POINTS = 40;
+const FOLLOW_BREAK_ZOOM = 0.5;
+const FOLLOW_BREAK_DEGREES = 15;
 
 // The map with the user, the pin, the routes and friends in the room. GPS
 // updates re-render only UserMarker, and friends' updates only Friends —
@@ -30,6 +37,7 @@ export default function TripMap() {
     started,
     mode,
     pauseFollow,
+    snapBack,
     ahead,
     onRouteLngLat,
   } = useTrip();
@@ -51,19 +59,49 @@ export default function TripMap() {
   } = useSatelliteStyle(satellite);
   const showSatellite = satellite && !!satelliteStyle;
 
-  const handleRegionChange = useCallback(
-    (event) => bearing.set(event.nativeEvent.bearing),
-    [bearing],
-  );
+  // The map where the user's touch began; null when no touch is being
+  // measured (none yet, or it already stopped following).
+  const touchStart = useRef(null);
 
   // The user dragging, pinching or turning the map stops the trip camera
-  // following them, so they can look around. Camera moves made by the app
-  // don't count.
-  const handleRegionWillChange = useCallback(
+  // following them, so they can look around. Only past a small threshold,
+  // so a finger brushing the map doesn't; below it, the next GPS fix moves
+  // the camera back. Camera moves made by the app don't count.
+  const handleRegionWillChange = useCallback((event) => {
+    const { userInteraction, center, zoom, bearing } = event.nativeEvent;
+    if (userInteraction) touchStart.current = { center, zoom, bearing };
+  }, []);
+
+  const handleRegionChange = useCallback(
     (event) => {
-      if (event.nativeEvent.userInteraction) pauseFollow();
+      const view = event.nativeEvent;
+      bearing.set(view.bearing);
+      const start = touchStart.current;
+      if (!start || !view.userInteraction) return;
+      const movedOnPurpose =
+        screenDistance(start.center, view.center, view.zoom) >
+          FOLLOW_BREAK_POINTS ||
+        Math.abs(view.zoom - start.zoom) > FOLLOW_BREAK_ZOOM ||
+        bearingDifference(view.bearing, start.bearing) > FOLLOW_BREAK_DEGREES;
+      if (movedOnPurpose) {
+        touchStart.current = null;
+        pauseFollow(start.bearing);
+      }
     },
-    [pauseFollow],
+    [bearing, pauseFollow],
+  );
+
+  // The touch is over; the next one is measured afresh. Still measured means
+  // it stayed under the threshold (an accidental move): back onto the user.
+  const handleRegionDidChange = useCallback(
+    (event) => {
+      bearing.set(event.nativeEvent.bearing);
+      const start = touchStart.current;
+      if (!start) return;
+      touchStart.current = null;
+      snapBack(start.bearing);
+    },
+    [bearing, snapBack],
   );
 
   // Holding a finger on the map picks that spot as the destination.
@@ -86,7 +124,7 @@ export default function TripMap() {
         onLongPress={handleLongPress}
         onRegionWillChange={handleRegionWillChange}
         onRegionIsChanging={handleRegionChange}
-        onRegionDidChange={handleRegionChange}
+        onRegionDidChange={handleRegionDidChange}
       >
         <Camera
           ref={cameraRef}

@@ -20,7 +20,9 @@
       "package": "com.crewmap.app",
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "web": {
@@ -46,7 +48,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow CrewMap to use your location to show you on the map."
+          "locationWhenInUsePermission": "Allow CrewMap to use your location to show you on the map.",
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       "expo-sqlite"
