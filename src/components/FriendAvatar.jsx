@@ -2,6 +2,7 @@ import { memo } from "react";
 import { Text, View } from "react-native";
 
 import {
+  FRIEND_ARRIVED_EDGE_COLOR,
   FRIEND_COLOR,
   FRIEND_EDGE_COLOR,
   FRIEND_OFFLINE_OPACITY,
@@ -9,9 +10,16 @@ import {
 
 // A friend's round avatar: black with their initials in white and a white
 // border. The same on the map, in the room bar and in the friends panel.
-// Faded while they're offline. `dot`: a status dot's colour class (see
-// friendStatus), drawn at the bottom-right; none by default.
-function FriendAvatar({ initials, offline = false, size = 36, dot }) {
+// Faded while they're offline; a green border once they've `arrived`.
+// `dot`: a status dot's colour class (see friendStatus), drawn at the
+// bottom-right; none by default.
+function FriendAvatar({
+  initials,
+  offline = false,
+  arrived = false,
+  size = 36,
+  dot,
+}) {
   return (
     // collapsable={false}: inside a map Marker, React Native would otherwise
     // flatten this box away and the Marker loses its content's size.
@@ -22,7 +30,7 @@ function FriendAvatar({ initials, offline = false, size = 36, dot }) {
         width: size,
         height: size,
         backgroundColor: FRIEND_COLOR,
-        borderColor: FRIEND_EDGE_COLOR,
+        borderColor: arrived ? FRIEND_ARRIVED_EDGE_COLOR : FRIEND_EDGE_COLOR,
         opacity: offline ? FRIEND_OFFLINE_OPACITY : 1,
       }}
     >

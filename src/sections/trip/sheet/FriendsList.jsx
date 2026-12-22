@@ -106,6 +106,7 @@ function FriendRow({ friend, onPress }) {
       <FriendAvatar
         initials={friend.initials}
         offline={friend.offline}
+        arrived={friend.status === "arrived"}
         dot={dot}
       />
       <View className="flex-1 gap-0.5">

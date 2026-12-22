@@ -129,6 +129,7 @@ function RoomBar({ code }) {
                 <FriendAvatar
                   initials={friend.initials}
                   offline={friend.offline}
+                  arrived={friend.status === "arrived"}
                   size={AVATAR}
                   dot={friendStatusOf(friend).dot}
                 />

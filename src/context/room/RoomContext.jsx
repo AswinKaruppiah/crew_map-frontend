@@ -276,11 +276,12 @@ export function RoomProvider({ children }) {
       setRoom((r) => r && withStatus(r, phone, status, live));
     };
     // Someone left on purpose: drop their trip and position (the member
-    // list comes separately), and tell the listeners.
-    const onLeft = ({ phone, name }) => {
+    // list comes separately), and tell the listeners. Left after arriving
+    // (`stays`): kept at their last position, so nothing is dropped.
+    const onLeft = ({ phone, name, stays }) => {
       log("member left:", name, phone);
       setRoom((r) => {
-        if (!r) return r;
+        if (!r || stays) return r;
         const { [phone]: _trip, ...trips } = r.trips;
         const { [phone]: _live, ...live } = r.live;
         return { ...r, trips, live };

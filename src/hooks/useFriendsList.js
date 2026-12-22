@@ -31,7 +31,8 @@ export default function useFriendsList() {
           name: member.name,
           initials: formatInitials(member.name),
           status: member.status ?? "not-started",
-          offline: !member.isActive,
+          // Left after arriving: kept at the pin, not shown as offline.
+          offline: !member.isActive && !member.left,
           lngLat: live?.lngLat ?? null,
           remaining: live?.remaining ?? null,
           speed: live?.speed ?? null,

@@ -40,6 +40,8 @@ function aheadOf(line, lngLat) {
 //   ahead     [lng, lat] points of their route still to travel; null once
 //             they've arrived (nothing left) or before their route comes in
 //   offline   lost internet or closed the app: drawn faded at their last spot
+//             (not when they left after arriving: shown as is)
+//   arrived   reached the pin: green border
 export default function useFriends() {
   const { room, session } = useRoom();
   const myPhone = session?.phone;
@@ -57,7 +59,8 @@ export default function useFriends() {
           initials: formatInitials(member.name),
           lngLat: live.lngLat,
           ahead: route ? aheadOf(route, live.lngLat) : null,
-          offline: !member.isActive,
+          offline: !member.isActive && !member.left,
+          arrived: member.status === "arrived",
         },
       ];
     });

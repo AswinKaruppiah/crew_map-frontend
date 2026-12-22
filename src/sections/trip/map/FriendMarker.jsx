@@ -9,7 +9,7 @@ import useAnimatedLngLat from "@/hooks/useAnimatedLngLat";
 // border). Positions come every ~2 s, so it glides over 2 s between them
 // instead of jumping. Faded while they're offline (frozen at their last
 // spot).
-function FriendMarker({ phone, initials, lngLat, offline }) {
+function FriendMarker({ phone, initials, lngLat, offline, arrived }) {
   const shown = useAnimatedLngLat(lngLat, 2000);
   if (!shown) return null;
 
@@ -21,7 +21,7 @@ function FriendMarker({ phone, initials, lngLat, offline }) {
       // Under this phone's own arrow (see MARKER_Z).
       style={{ zIndex: MARKER_Z.friend }}
     >
-      <FriendAvatar initials={initials} offline={offline} />
+      <FriendAvatar initials={initials} offline={offline} arrived={arrived} />
     </Marker>
   );
 }

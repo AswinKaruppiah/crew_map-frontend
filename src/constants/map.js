@@ -25,6 +25,8 @@ export const SATELLITE_ATTRIBUTION =
 // photos.
 export const FRIEND_COLOR = "#000000";
 export const FRIEND_EDGE_COLOR = "#FFFFFF";
+// The avatar's border once that friend has arrived at the pin.
+export const FRIEND_ARRIVED_EDGE_COLOR = "#16A34A";
 // Offline friends (lost internet, closed the app) are drawn this faded.
 export const FRIEND_OFFLINE_OPACITY = 0.4;
 

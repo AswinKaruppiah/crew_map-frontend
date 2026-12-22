@@ -19,6 +19,7 @@ export default function Friends() {
           initials={friend.initials}
           lngLat={friend.lngLat}
           offline={friend.offline}
+          arrived={friend.arrived}
         />
       ))}
     </>
