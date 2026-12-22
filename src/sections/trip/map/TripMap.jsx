@@ -108,6 +108,7 @@ export default function TripMap() {
               selected={selectedRoute}
               started={started}
               ahead={ahead}
+              onRouteLngLat={onRouteLngLat}
             />
           </Show.If>
         </Show>
