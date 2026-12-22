@@ -5,7 +5,7 @@ import { metersToDestination } from "@/utils/geo";
 // Within this many meters of the destination counts as arrived. Walkers get
 // a tighter circle; vehicles stop a little short (parking, the far kerb).
 const WALK_ARRIVAL_METERS = 15;
-const ARRIVAL_METERS = 30;
+const ARRIVAL_METERS = 300;
 // Inside the circle for this many GPS fixes in a row (~1 s each), so one
 // jumpy fix doesn't count.
 const ARRIVAL_FIXES = 2;
