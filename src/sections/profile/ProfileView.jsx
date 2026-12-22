@@ -45,6 +45,8 @@ export default function ProfileView() {
           Icon={User}
           placeholder="Enter your display name"
           value={name}
+          autoComplete="name"
+          textContentType="name"
           onChangeText={setName}
           maxLength={NAME_MAX_LENGTH}
         />
@@ -53,6 +55,8 @@ export default function ProfileView() {
           Icon={Phone}
           placeholder="9876543210"
           keyboardType="phone-pad"
+          autoComplete="tel"
+          textContentType="telephoneNumber"
           value={phone}
           onChangeText={setPhone}
           error={phoneError}

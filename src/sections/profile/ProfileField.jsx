@@ -9,6 +9,8 @@ export default function ProfileField({
   Icon,
   placeholder,
   keyboardType,
+  autoComplete,
+  textContentType,
   value,
   onChangeText,
   maxLength,
@@ -26,6 +28,9 @@ export default function ProfileField({
         <TextInput
           placeholder={placeholder}
           keyboardType={keyboardType}
+          // Lets the keyboard offer the user's own name / number to fill in.
+          autoComplete={autoComplete}
+          textContentType={textContentType}
           value={value}
           onChangeText={onChangeText}
           maxLength={maxLength}
