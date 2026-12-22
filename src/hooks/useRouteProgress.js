@@ -29,7 +29,9 @@ const LOOK_AHEAD_METERS = 1000;
 // last few minutes of driving. The time left is ORS's time × pace.
 const PACE_WINDOW_MS = 4 * 60_000; // only recent driving counts
 const PACE_TRUST_METERS = 500; // trusted fully only after this far
-const MIN_PACE = 0.6; // at most this much faster than ORS
+// Never faster than ORS: a fast stretch would otherwise carry over to the
+// slower roads still ahead (towns, junctions, the last turns to the pin).
+const MIN_PACE = 1;
 const MAX_PACE = 2; // at most twice ORS's time, even after a long stop
 
 // Live progress along `route` during a trip, updated on each GPS fix: the
