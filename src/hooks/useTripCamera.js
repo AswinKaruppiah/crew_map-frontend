@@ -7,8 +7,8 @@ const FOLLOW_ZOOM = 18;
 // One GPS update's worth, so each move ends as the next fix arrives and the
 // camera glides on with the dot instead of stopping and starting.
 const FOLLOW_DURATION = 1000;
-// Wider than following yourself, to see the streets around a friend.
-const FRIEND_ZOOM = 16;
+// A little wider than following yourself, to see the streets around a friend.
+const FRIEND_ZOOM = 17;
 
 // What the trip map's camera does: centre on the user, fit a route on
 // screen, and follow the user during a started trip.
