@@ -39,10 +39,16 @@ const sameLngLat = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
 export function TripProvider({ children }) {
   const { userLngLat, userCourse, userSpeed, locateUser, watchUser } =
     useUserLocation();
-  const { cameraRef, centerOnUser, fitRoute, showPin, followUser } =
-    useTripCamera({
-      locateUser,
-    });
+  const {
+    cameraRef,
+    centerOnUser,
+    fitRoute,
+    showPin,
+    followUser,
+    followFriendStep,
+  } = useTripCamera({
+    locateUser,
+  });
 
   // Live location while this screen is open; GPS stops when it closes.
   useEffect(() => watchUser(), [watchUser]);
@@ -87,6 +93,10 @@ export function TripProvider({ children }) {
   // During a trip the camera follows the user, until they move the map
   // themselves; the locate button turns it back on.
   const [following, setFollowing] = useState(false);
+  // The friend the camera follows instead (their phone), or null. Picked
+  // with Follow in the friends panel; anything else that moves the camera
+  // (a drag, locate, Show all, a tapped friend, Start) stops it.
+  const [followedFriend, setFollowedFriend] = useState(null);
   // Start runs the location checks first (allowed, precise, switched on);
   // if one fails, its message shows and the trip doesn't start.
   const startTrip = useCallback(async () => {
@@ -96,6 +106,7 @@ export function TripProvider({ children }) {
     await askToShowNotification();
     setStarted(true);
     setFollowing(true);
+    setFollowedFriend(null);
     // Saved to History in the background; doesn't hold up the trip.
     addTrip(destination);
   }, [locateUser, addTrip, destination]);
@@ -136,6 +147,7 @@ export function TripProvider({ children }) {
   const pauseFollow = useCallback((bearing) => {
     restoreBearing.current = bearing ?? null;
     setFollowing(false);
+    setFollowedFriend(null);
   }, []);
   // A touch that moved the map a little but didn't stop following: put the
   // camera back on the user now (the follow effect below runs again),
@@ -285,6 +297,7 @@ export function TripProvider({ children }) {
       const spots = points.filter(Boolean);
       if (!spots.length) return;
       setFollowing(false);
+      setFollowedFriend(null);
       const bounds = boundsOf(spots);
       const tiny =
         bounds[2] - bounds[0] < 0.0005 && bounds[3] - bounds[1] < 0.0005;
@@ -344,9 +357,22 @@ export function TripProvider({ children }) {
   // The locate button: during a trip it goes back to following, otherwise it
   // centres on the user once.
   const locate = useCallback(() => {
+    setFollowedFriend(null);
     if (started || ended) setFollowing(true);
     else centerOnUser();
   }, [started, ended, centerOnUser]);
+
+  // Follow in the friends panel: the camera follows that friend (zoomed out
+  // a bit, north up) instead of this phone. Friends (map/Friends) moves it
+  // on each of their updates with `showFollowedFriend`.
+  const followFriend = useCallback((phone) => {
+    setFollowing(false);
+    setFollowedFriend(phone);
+  }, []);
+  const showFollowedFriend = useCallback(
+    (lngLat) => followFriendStep(lngLat, sheetHeight),
+    [followFriendStep, sheetHeight],
+  );
 
   // The sheet writes its top edge here on every frame; with the screen height,
   // the map buttons work out how far to lift to stay above it.
@@ -365,6 +391,10 @@ export function TripProvider({ children }) {
       pauseFollow,
       snapBack,
       fitOnMap,
+      followedFriend, // the followed friend's phone, or null
+      followFriend,
+      showFollowedFriend,
+      snapBackCount, // goes up when a small touch should put the camera back
       // Friends panel
       friendsOpen,
       openFriends,
@@ -409,6 +439,10 @@ export function TripProvider({ children }) {
       pauseFollow,
       snapBack,
       fitOnMap,
+      followedFriend,
+      followFriend,
+      showFollowedFriend,
+      snapBackCount,
       friendsOpen,
       openFriends,
       closeFriends,

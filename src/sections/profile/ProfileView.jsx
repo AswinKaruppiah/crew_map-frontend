@@ -12,6 +12,9 @@ import ProfileHeader from "./ProfileHeader";
 const PHONE_PATTERN = /^\+?\d*$/;
 // Longest display name, in characters.
 const NAME_MAX_LENGTH = 30;
+// Longest phone number, in characters. Real ones are at most 15 digits plus
+// the +; a little room over that.
+const PHONE_MAX_LENGTH = 20;
 
 // The Profile tab: display name and phone number boxes, with Save at the
 // bottom, which stores them on the phone.
@@ -59,6 +62,7 @@ export default function ProfileView() {
           textContentType="telephoneNumber"
           value={phone}
           onChangeText={setPhone}
+          maxLength={PHONE_MAX_LENGTH}
           error={phoneError}
         />
       </View>

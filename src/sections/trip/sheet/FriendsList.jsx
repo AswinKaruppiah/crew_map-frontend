@@ -1,4 +1,4 @@
-import { Phone } from "lucide-react-native";
+import { LocateFixed, Phone } from "lucide-react-native";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 
 import FriendAvatar from "@/components/FriendAvatar";
@@ -37,13 +37,19 @@ async function callFriend(friend, toast) {
 export default function FriendsList({ onPicked }) {
   const friends = useFriendsList();
   const onMap = useFriends();
-  const { fitOnMap } = useTrip();
+  const { fitOnMap, followFriend } = useTrip();
 
   const fitFriend = (friend) => {
     const drawn = onMap.find((f) => f.phone === friend.phone);
     const points = [friend.lngLat];
     if (drawn?.ahead) points.push(...drawn.ahead);
     fitOnMap(points);
+    onPicked?.();
+  };
+
+  // Follow: the camera keeps on them (the panel closes, so the map shows).
+  const follow = (friend) => {
+    followFriend(friend.phone);
     onPicked?.();
   };
 
@@ -61,6 +67,7 @@ export default function FriendsList({ onPicked }) {
               key={friend.phone}
               friend={friend}
               onPress={friend.lngLat ? () => fitFriend(friend) : null}
+              onFollow={friend.lngLat ? () => follow(friend) : null}
             />
           ))}
         </ScrollView>
@@ -87,7 +94,7 @@ function ModeIcon({ Icon }) {
   return <Icon size={14} color="rgba(0,0,0,0.45)" strokeWidth={1.75} />;
 }
 
-function FriendRow({ friend, onPress }) {
+function FriendRow({ friend, onPress, onFollow }) {
   const { toast } = useAppToast();
   const { label, dot } = friendStatusOf(friend);
   const info = details(friend);
@@ -137,23 +144,41 @@ function FriendRow({ friend, onPress }) {
             </View>
           </Show.If>
         </Show>
-        {/* The number as a small call pill under the details. Its own
-            button inside the row: calling doesn't move the map. */}
-        <Pressable
-          onPress={() => callFriend(friend, toast)}
-          accessibilityRole="button"
-          accessibilityLabel={`Call ${friend.name}, ${friend.phone}`}
-          hitSlop={4}
-          className="mt-2 flex-row items-center justify-center gap-2 self-stretch rounded-full border border-brand-black bg-transparent px-3.5 py-2 active:bg-black/5"
-        >
-          <Phone size={15} color="#000000" strokeWidth={2} />
-          <Text
-            numberOfLines={1}
-            className="font-helvetica-medium text-sm text-brand-black"
+        {/* Under the details: the number as a call pill (calling doesn't
+            move the map) and Follow beside it, once they're on the map. */}
+        <View className="mt-2 flex-row gap-2">
+          <Pressable
+            onPress={() => callFriend(friend, toast)}
+            accessibilityRole="button"
+            accessibilityLabel={`Call ${friend.name}, ${friend.phone}`}
+            hitSlop={4}
+            className="flex-1 flex-row items-center justify-center gap-2 rounded-full border border-brand-black bg-transparent px-3.5 py-2 active:bg-black/5"
           >
-            {friend.phone}
-          </Text>
-        </Pressable>
+            <Phone size={15} color="#000000" strokeWidth={2} />
+            <Text
+              numberOfLines={1}
+              className="shrink font-helvetica-medium text-sm text-brand-black"
+            >
+              {friend.phone}
+            </Text>
+          </Pressable>
+          <Show>
+            <Show.If isTrue={!!onFollow}>
+              <Pressable
+                onPress={onFollow}
+                accessibilityRole="button"
+                accessibilityLabel={`Follow ${friend.name} on the map`}
+                hitSlop={4}
+                className="flex-row items-center justify-center gap-1.5 rounded-full bg-brand-black px-3.5 py-2 active:opacity-80"
+              >
+                <LocateFixed size={15} color="#FFFFFF" strokeWidth={2} />
+                <Text className="font-helvetica-medium text-sm text-brand-white">
+                  Follow
+                </Text>
+              </Pressable>
+            </Show.If>
+          </Show>
+        </View>
       </View>
     </Pressable>
   );

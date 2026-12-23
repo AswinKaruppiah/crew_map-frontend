@@ -7,6 +7,8 @@ const FOLLOW_ZOOM = 18;
 // One GPS update's worth, so each move ends as the next fix arrives and the
 // camera glides on with the dot instead of stopping and starting.
 const FOLLOW_DURATION = 1000;
+// Wider than following yourself, to see the streets around a friend.
+const FRIEND_ZOOM = 16;
 
 // What the trip map's camera does: centre on the user, fit a route on
 // screen, and follow the user during a started trip.
@@ -84,5 +86,34 @@ export default function useTripCamera({ locateUser }) {
     [windowHeight],
   );
 
-  return { cameraRef, centerOnUser, fitRoute, showPin, followUser };
+  // One step of following a friend: centre on them above the sheet, north
+  // up. Their position comes about every second and their avatar glides
+  // over 1 s, so the camera glides the same way and keeps them in place.
+  const followFriendStep = useCallback(
+    (lngLat, sheetHeight) => {
+      cameraRef.current?.easeTo({
+        center: lngLat,
+        zoom: FRIEND_ZOOM,
+        bearing: 0,
+        padding: {
+          top: insets.top,
+          bottom: sheetHeight + 50,
+          left: 0,
+          right: 0,
+        },
+        duration: FOLLOW_DURATION,
+        easing: "linear",
+      });
+    },
+    [insets],
+  );
+
+  return {
+    cameraRef,
+    centerOnUser,
+    fitRoute,
+    showPin,
+    followUser,
+    followFriendStep,
+  };
 }

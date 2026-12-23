@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
+import { useTrip } from "@/context/trip/TripContext";
 import useAnimatedLngLats from "@/hooks/useAnimatedLngLats";
 import useFriends from "@/hooks/useFriends";
 
@@ -22,9 +23,34 @@ export default function Friends() {
   );
   const shown = useAnimatedLngLats(targets, 1000);
 
+  // Following a friend (Follow in the friends panel): the camera moves to
+  // each new position of theirs, gliding along with their avatar. Once
+  // they're off the map (they or this phone left the room), following
+  // stops; the camera stays where it is, so it doesn't jump back to them
+  // if they rejoin later. A small accidental touch on the map (snapBackCount
+  // goes up) puts the camera straight back on them, like following yourself.
+  const { followedFriend, followFriend, showFollowedFriend, snapBackCount } =
+    useTrip();
+  const followedLngLat = friends.find(
+    (friend) => friend.phone === followedFriend,
+  )?.lngLat;
+
+  useEffect(() => {
+    if (followedLngLat) showFollowedFriend(followedLngLat);
+    else if (followedFriend) followFriend(null);
+  }, [
+    followedLngLat,
+    followedFriend,
+    followFriend,
+    showFollowedFriend,
+    snapBackCount,
+  ]);
+
   const routes = friends.map((friend) => {
     const at = shown[friend.phone];
-    return at && friend.ahead ? { ...friend, ahead: [at, ...friend.ahead] } : friend;
+    return at && friend.ahead
+      ? { ...friend, ahead: [at, ...friend.ahead] }
+      : friend;
   });
 
   return (
