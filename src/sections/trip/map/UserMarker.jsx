@@ -21,13 +21,12 @@ import NavigationArrow from "./NavigationArrow";
 // the user travels (GPS direction), since in a vehicle the phone often
 // doesn't face forward and the compass is thrown off by the metal around it.
 //
-// `onRouteLngLat`: during a trip, the user's spot on the route line. The
-// marker sits there instead of on the raw GPS fix, which is often a few
-// meters off to the side; null (off the route, no trip) uses the GPS fix.
-function UserMarker({ bearing, showArrow, onRouteLngLat }) {
+// Always sits on the real GPS spot, even when that's a few meters off the
+// route line.
+function UserMarker({ bearing, showArrow }) {
   const { userLngLat, userCourse } = useUserLocation();
   // ~1 s glide matches the GPS update rate, so the dot moves continuously.
-  const lngLat = useAnimatedLngLat(onRouteLngLat ?? userLngLat, 1000);
+  const lngLat = useAnimatedLngLat(userLngLat, 1000);
   const heading = useHeading();
 
   // GPS direction as a shared value (-1 = not known yet) for the arrow.
