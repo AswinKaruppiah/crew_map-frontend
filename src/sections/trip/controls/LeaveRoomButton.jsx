@@ -13,22 +13,38 @@ export default function LeaveRoomButton({ code }) {
   const { leaveRoom } = useRoom();
   const { toast } = useAppToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
-  // Couldn't reach the server: we've left here, but friends see us offline
-  // instead of gone.
+  // The dialog stays open showing "Leaving…" until the server answers (up
+  // to 5 s). Couldn't reach the server: we've left here, but friends see us
+  // offline instead of gone.
   const leave = async () => {
-    if (await leaveRoom()) return;
-    toast.show({
-      variant: "warning",
-      label: "Left the room",
-      description: "No connection, so friends may still see you as offline.",
-    });
+    if (leaving) return;
+    setLeaving(true);
+    try {
+      if (await leaveRoom()) return;
+      toast.show({
+        variant: "warning",
+        label: "Left the room",
+        description: "No connection, so friends may still see you as offline.",
+      });
+    } catch {
+      toast.show({
+        variant: "danger",
+        label: "Couldn't leave the room",
+        description: "Something went wrong. Please try again.",
+      });
+    } finally {
+      setLeaving(false);
+      setConfirmOpen(false);
+    }
   };
 
   return (
     <>
       <Pressable
         onPress={() => setConfirmOpen(true)}
+        disabled={leaving}
         accessibilityRole="button"
         accessibilityLabel={`Leave room ${code}`}
         hitSlop={6}
@@ -48,6 +64,7 @@ export default function LeaveRoomButton({ code }) {
         open={confirmOpen}
         setOpen={setConfirmOpen}
         onLeave={leave}
+        leaving={leaving}
       />
     </>
   );

@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useSharedValue } from "react-native-reanimated";
 
 import { DEFAULT_CENTER } from "@/constants/map";
@@ -194,15 +194,18 @@ export function TripProvider({ children }) {
   );
 
   // A History card opens the map with its place in the params: pin it, the
-  // same as a dropped pin. Not during a trip (the pin is locked then). Done
-  // while rendering, once per new set of params.
+  // same as a dropped pin (not during a trip or in a room; the pin is locked
+  // then). The
+  // params are then erased, so each tap is used once: Clear stays cleared,
+  // and the same card tapped again pins again. Pinned while rendering.
   const { lng, lat, name } = useLocalSearchParams();
+  const navigation = useNavigation(); // this (trip) screen's own
   const placeParams =
     lng != null && lat != null ? `${lng},${lat},${name}` : null;
   const [shownParams, setShownParams] = useState(null);
   if (placeParams !== shownParams) {
     setShownParams(placeParams);
-    if (placeParams && !started) {
+    if (placeParams && !started && !pinLocked) {
       clearRoutes();
       setDestination({
         name: name ?? "Dropped pin",
@@ -210,6 +213,11 @@ export function TripProvider({ children }) {
       });
     }
   }
+  useEffect(() => {
+    if (placeParams) {
+      navigation.setParams({ lng: undefined, lat: undefined, name: undefined });
+    }
+  }, [placeParams, navigation]);
 
   // Joined a room: its pin becomes this phone's pin (the Room tab is only
   // reachable with no pin, so there's nothing to replace). The creator's own
