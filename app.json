@@ -2,7 +2,7 @@
   "expo": {
     "name": "CrewMap",
     "slug": "tracking",
-    "owner": "aswinths-team",
+    "owner": "aswinth",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -22,7 +22,9 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.RECEIVE_BOOT_COMPLETED",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
       ]
     },
     "web": {
@@ -61,7 +63,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "f12ef2b1-1349-4188-9040-2c85f4f362e2"
+        "projectId": "69a56d20-c01c-4bf1-9e7f-b4faf0785456"
       }
     }
   }
