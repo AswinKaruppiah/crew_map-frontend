@@ -5,7 +5,7 @@ import { formatInitials } from "@/utils/format";
 import { cumulativeDistances, pointAlong, snapToRoute } from "@/utils/geo";
 
 // Distances along each route line, worked out once per line (a friend's
-// route only changes on Start and reroute, their position every ~2 s).
+// route only changes on Start and reroute, their position every ~1 s).
 const cumulativeByLine = new WeakMap();
 function cumulativeOf(line) {
   let cumulative = cumulativeByLine.get(line);

@@ -1,10 +1,9 @@
 import { Portal } from "heroui-native/portal";
-import { Copy, ScanSearch, Share2, X } from "lucide-react-native";
+import { Copy, ScanSearch, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import {
   BackHandler,
   Pressable,
-  Share,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -32,8 +31,8 @@ const SLIDE_MS = 250;
 
 // The friends side panel: slides in from the right over the map and the
 // sheet when the room bar is tapped. Everyone's details at once (the room
-// code, each friend's status, mode, distance and time), Show all, and Share
-// room at the bottom. Leave
+// code, each friend's status, mode, distance and time) and Show all. Share
+// room is on the map, top-right (controls/ShareRoomButton). Leave
 // room is on the map, bottom-left (controls/LeaveRoomButton). Closes with ✕, a tap on the dimmed map, Android back, or after
 // picking a friend / Show all (the map then shows the result).
 //
@@ -198,43 +197,8 @@ function PanelContent({ code, onClose }) {
       <View className="flex-1">
         <FriendsList onPicked={onClose} />
       </View>
-
-      {/* The phone's share sheet (WhatsApp, SMS, …) with the room code. */}
-      <Pressable
-        onPress={() => shareRoom(code)}
-        accessibilityRole="button"
-        accessibilityLabel="Share room code"
-        className="h-12 flex-row items-center justify-center gap-2 rounded-full bg-brand-black active:opacity-80"
-      >
-        <Share2 size={18} color="#FFFFFF" strokeWidth={1.75} />
-        <Text className="font-helvetica text-base text-brand-white">
-          Share room
-        </Text>
-      </Pressable>
     </View>
   );
-}
-
-// The message friends get. The code sits alone on its own line, so a
-// long-press in WhatsApp / SMS selects just the code to copy.
-const shareMessage = (code) =>
-  `Join my CrewMap room 📍
-
-Room code:
-${code}
-
-Open CrewMap → Room → enter the code.`;
-
-// Closing the share sheet without sending is fine; nothing to report.
-async function shareRoom(code) {
-  try {
-    await Share.share({
-      title: "Join my CrewMap room",
-      message: shareMessage(code),
-    });
-  } catch {
-    // The share sheet couldn't open; Copy next to the code still works.
-  }
 }
 
 const styles = StyleSheet.create({

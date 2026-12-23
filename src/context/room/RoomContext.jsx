@@ -187,7 +187,7 @@ export function RoomProvider({ children }) {
   }, []);
 
   // Every member shares their own. The trip is sent on Start and reroute;
-  // the position every ~2 s — volatile: if the connection is down, it's
+  // the position every ~1 s — volatile: if the connection is down, it's
   // dropped instead of queued (a newer one is coming anyway).
   const shareTrip = useCallback(
     (trip) => {

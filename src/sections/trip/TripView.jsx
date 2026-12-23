@@ -9,6 +9,7 @@ import useMemberLeftToast from "@/hooks/useMemberLeftToast";
 import useShareTrip from "@/hooks/useShareTrip";
 
 import MapButtons from "./controls/MapButtons";
+import ShareRoomButton from "./controls/ShareRoomButton";
 import ExitConfirm from "./ExitConfirm";
 import FriendsPanel from "./FriendsPanel";
 import TripMap from "./map/TripMap";
@@ -97,6 +98,7 @@ function TripLayout() {
     >
       <TripMap />
       <TripLogo />
+      <ShareRoomButton />
       <MapButtons />
       <DestinationSheet />
       {/* After the sheet: opens over it. */}

@@ -4,8 +4,9 @@ import { useRoom } from "@/context/room/RoomContext";
 import { useTrip } from "@/context/trip/TripContext";
 import useUserLocation from "@/hooks/useUserLocation";
 
-// The fastest the position is sent: one update every 2 s at most.
-const LOCATION_EVERY = 2_000;
+// The fastest the position is sent: about one update a second (a little
+// under 1 s, so a GPS fix that comes slightly early still goes out).
+const LOCATION_EVERY = 900;
 
 // This phone's status in the room, from the trip:
 //   not-started  hasn't tapped Start yet
@@ -26,8 +27,8 @@ function nextStatus(previous, started, arrived, ended) {
 //   - the trip (destination, mode, route line) on Start, on every reroute
 //     and after a reconnect
 //   - the position (where, heading, speed, distance and time left) as GPS
-//     updates come in, at most every 2 s. Not a timer: GPS fixes arrive
-//     about every second, and any within 2 s of the last one sent is skipped
+//     updates come in, about every 1 s. Not a timer: GPS fixes arrive
+//     about every second, and any too soon after the last one sent is skipped
 //   - the status when it changes and after a reconnect; on Stop / Arrive
 //     with the final position, so friends see exactly where it ended
 // Used on the trip screen; renders nothing.
@@ -82,7 +83,7 @@ export default function useShareTrip() {
     });
   }, [sharing, destination, mode, route, shareTrip]);
 
-  // The position, on GPS updates, skipping any within 2 s of the last one.
+  // The position, on GPS updates, skipping any too soon after the last one.
   const lastSent = useRef(0);
   useEffect(() => {
     if (!sharingLocation || !userLngLat) return;
@@ -102,8 +103,8 @@ export default function useShareTrip() {
   useEffect(() => reportStatus(status), [status, reportStatus]);
 
   // Sent when it changes or we (re)connect, with the position once started
-  // (not droppable, unlike the 2 s updates). So friends always get one:
-  // on Start even if this phone never moves (the first 2 s update can be
+  // (not droppable, unlike the 1 s updates). So friends always get one:
+  // on Start even if this phone never moves (the first 1 s update can be
   // dropped while the big route is still sending, and standing still sends
   // no more), and on Stop / Arrive exactly where it ended.
   useEffect(() => {
