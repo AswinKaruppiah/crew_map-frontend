@@ -11,12 +11,12 @@ const LOCATION_EVERY = 900;
 // This phone's status in the room, from the trip:
 //   not-started  hasn't tapped Start yet
 //   driving      trip running
-//   arrived      reached the pin (the app's own arrival rule, see useArrival);
-//                stays after End trip, and when back in that room
+//   arrived      tapped End trip at the pin (reaching it alone isn't enough);
+//                stays after that, and when back in that room
 //   stopped      tapped Stop before reaching the pin
 // Start again after Stop: driving again.
-function nextStatus(previous, started, arrived, ended) {
-  if (started) return arrived ? "arrived" : "driving";
+function nextStatus(previous, started, ended) {
+  if (started) return "driving";
   if (ended) return "arrived";
   if (previous === "driving") return "stopped";
   return previous;
@@ -35,7 +35,6 @@ function nextStatus(previous, started, arrived, ended) {
 export default function useShareTrip() {
   const {
     started,
-    arrived,
     ended,
     destination,
     mode,
@@ -95,7 +94,7 @@ export default function useShareTrip() {
 
   // The status, worked out while rendering from the trip.
   const [status, setStatus] = useState("not-started");
-  const next = nextStatus(status, started, arrived, ended);
+  const next = nextStatus(status, started, ended);
   if (next !== status) setStatus(next);
 
   // Always kept in the room context, in a room or not: the next join or

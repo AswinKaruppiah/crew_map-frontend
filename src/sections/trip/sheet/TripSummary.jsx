@@ -40,7 +40,14 @@ export default function TripSummary() {
   return (
     <Show>
       <Show.If isTrue={arrived || ended}>
-        <Arrived ended={ended} onEnd={endTrip} onRouteAgain={routeAgain} />
+        <Arrived
+          ended={ended}
+          // Only before End trip; after it, neither shows.
+          distance={ended ? null : (remaining ?? route)?.distance}
+          speed={ended ? null : speed}
+          onEnd={endTrip}
+          onRouteAgain={routeAgain}
+        />
       </Show.If>
       <Show.Else>
         <Remaining {...(remaining ?? route)} speed={speed} onStop={stopTrip} />
@@ -109,7 +116,9 @@ function RoomIfIn() {
   );
 }
 
-function Arrived({ ended, onEnd, onRouteAgain }) {
+// Distance left to the pin and live speed under the place name, before End
+// trip only; each hidden when there's none.
+function Arrived({ ended, distance, speed, onEnd, onRouteAgain }) {
   const { destination } = useTrip();
   // The name from the Profile tab, if the user has saved one.
   const name = useProfile().profile.name.trim();
@@ -133,6 +142,35 @@ function Arrived({ ended, onEnd, onRouteAgain }) {
           >
             Near {destination?.name ?? "your destination"}
           </Text>
+          <View className="flex-row items-center gap-1.5">
+            <Show>
+              <Show.If isTrue={distance != null}>
+                <Route size={14} color="rgba(0,0,0,0.45)" strokeWidth={1.75} />
+                <Text
+                  numberOfLines={1}
+                  className="font-helvetica text-sm text-black/50"
+                >
+                  {distance != null && formatDistance(distance)}
+                </Text>
+              </Show.If>
+            </Show>
+            <Show>
+              <Show.If isTrue={distance != null && speed != null}>
+                <Text className="font-helvetica text-sm text-black/30">·</Text>
+              </Show.If>
+            </Show>
+            <Show>
+              <Show.If isTrue={speed != null}>
+                <Gauge size={14} color="rgba(0,0,0,0.45)" strokeWidth={1.75} />
+                <Text
+                  numberOfLines={1}
+                  className="font-helvetica text-sm text-black/50"
+                >
+                  {speed != null && formatSpeed(speed)}
+                </Text>
+              </Show.If>
+            </Show>
+          </View>
         </View>
       </View>
       {/* After End trip: Route again in its place, back to Directions. */}
