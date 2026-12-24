@@ -6,11 +6,13 @@ import { useSharedValue } from "react-native-reanimated";
 import Show from "@/components/Show";
 import { MAP_STYLE } from "@/constants/map";
 import { useTrip } from "@/context/trip/TripContext";
+import { arrivalMeters } from "@/hooks/useArrival";
 import useSatelliteStyle from "@/hooks/useSatelliteStyle";
 import { bearingDifference, screenDistance } from "@/utils/geo";
 
 import DestinationMarker from "./DestinationMarker";
 import Friends from "./Friends";
+import PinRadius from "./PinRadius";
 import RouteLine from "./RouteLine";
 import SatelliteStatus from "./SatelliteStatus";
 import UserMarker from "./UserMarker";
@@ -137,6 +139,16 @@ export default function TripMap() {
         {/* Friends in the room. First, so their routes sit under this
             phone's route (layers added first are drawn lowest). */}
         <Friends />
+
+        {/* The arrival circle, under this phone's route and the markers. */}
+        <Show>
+          <Show.If isTrue={!!destination}>
+            <PinRadius
+              lngLat={destination?.lngLat}
+              meters={arrivalMeters(mode)}
+            />
+          </Show.If>
+        </Show>
 
         {/* `?.`: Show.If builds its children even when false. */}
         <Show>

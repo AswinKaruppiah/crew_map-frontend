@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { arrivalMeters } from "@/hooks/useArrival";
 import {
   angleBetween,
   bearingDegrees,
@@ -22,6 +21,11 @@ const OFF_ROUTE_FIXES = 2;
 const WRONG_WAY_DEGREES = 120;
 // At most one reroute per this long, to save the ORS quota.
 const REROUTE_COOLDOWN_MS = 10_000;
+// No reroute this close to the pin: the last bit to a pin off the road
+// (a house, a campus) leaves the route on purpose, and ORS can't route
+// there. Its own numbers, separate from the arrival distance.
+const NO_REROUTE_NEAR_PIN_METERS = 100;
+const WALK_NO_REROUTE_NEAR_PIN_METERS = 30;
 // How far ahead of the last snapped spot to search on each fix.
 const LOOK_AHEAD_METERS = 1000;
 
@@ -131,7 +135,9 @@ export default function useRouteProgress({
       const nearDestination =
         destination &&
         metersToDestination(userLngLat, destination.lngLat, line) <=
-          2 * arrivalMeters(mode);
+          (isVehicle
+            ? NO_REROUTE_NEAR_PIN_METERS
+            : WALK_NO_REROUTE_NEAR_PIN_METERS);
       if (
         !nearDestination &&
         tracked.offFixes >= OFF_ROUTE_FIXES &&

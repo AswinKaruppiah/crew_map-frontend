@@ -3,7 +3,6 @@ import { memo, useEffect } from "react";
 import { View } from "react-native";
 import { useDerivedValue, useSharedValue } from "react-native-reanimated";
 
-import Show from "@/components/Show";
 import UserDot from "@/components/UserDot";
 import { MARKER_Z } from "@/constants/map";
 import useAnimatedLngLat from "@/hooks/useAnimatedLngLat";
@@ -56,15 +55,24 @@ function UserMarker({ bearing, showArrow }) {
         className="items-center justify-center"
         style={{ width: BEAM_SIZE, height: BEAM_SIZE }}
       >
-        <Show>
-          <Show.If isTrue={showArrow}>
-            <NavigationArrow course={arrowHeading} bearing={bearing} />
-          </Show.If>
-          <Show.Else>
-            <HeadingCone heading={heading} bearing={bearing} />
-            <UserDot />
-          </Show.Else>
-        </Show>
+        {/* Both stay mounted; only the opacity swaps. A newly mounted arrow
+            or cone starts hidden until its first heading reading and then
+            fades in, so mounting on Start/Stop showed late. */}
+        <View
+          pointerEvents="none"
+          className="absolute inset-0 items-center justify-center"
+          style={{ opacity: showArrow ? 1 : 0 }}
+        >
+          <NavigationArrow course={arrowHeading} bearing={bearing} />
+        </View>
+        <View
+          pointerEvents="none"
+          className="absolute inset-0 items-center justify-center"
+          style={{ opacity: showArrow ? 0 : 1 }}
+        >
+          <HeadingCone heading={heading} bearing={bearing} />
+          <UserDot />
+        </View>
       </View>
     </Marker>
   );

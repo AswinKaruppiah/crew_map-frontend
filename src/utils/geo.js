@@ -13,6 +13,20 @@ export function distanceMeters([lng1, lat1], [lng2, lat2]) {
   return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(a));
 }
 
+// A circle of `meters` around [lng, lat], as a GeoJSON Polygon of `points`
+// corners (MapLibre has no circle in meters). Flat-earth offsets: exact
+// enough for a few hundred meters.
+export function circlePolygon([lng, lat], meters, points = 64) {
+  const dLat = (meters / EARTH_RADIUS_METERS) * (180 / Math.PI);
+  const dLng = dLat / Math.cos(toRadians(lat));
+  const ring = [];
+  for (let i = 0; i <= points; i += 1) {
+    const angle = (i / points) * 2 * Math.PI;
+    ring.push([lng + dLng * Math.cos(angle), lat + dLat * Math.sin(angle)]);
+  }
+  return { type: "Polygon", coordinates: [ring] };
+}
+
 // How many screen points (dp) the map moved between two [lng, lat] centres
 // at `zoom`. MapLibre's world is 512 points wide at zoom 0, doubling with
 // each zoom level.

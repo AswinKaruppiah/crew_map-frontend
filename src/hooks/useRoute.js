@@ -84,23 +84,33 @@ export default function useRoute({ destination, mode, locateUser, started }) {
     ],
   );
 
-  // Ask for routes from where the user is now. If they're still near the
-  // saved start, keep it, so the cache key (and cached routes) stay the same.
+  // Routes from `now` ([lng, lat]). If the user is still near the saved
+  // start, keep it, so the cache key (and cached routes) stay the same.
+  const routeFrom = useCallback((now) => {
+    setRouteStart((start) =>
+      start && distanceMeters(start.lngLat, now) < REFETCH_AFTER_METERS
+        ? start
+        : { lngLat: now, course: null },
+    );
+  }, []);
+
+  // Ask for routes from where the user is now, after the location checks.
   const requestRoutes = useCallback(async () => {
     setLocating(true);
     try {
       const now = await locateUser();
-      if (!now) return;
-      setRouteStart((start) =>
-        start && distanceMeters(start.lngLat, now) < REFETCH_AFTER_METERS
-          ? start
-          : { lngLat: now, course: null },
-      );
+      if (now) routeFrom(now);
     } finally {
       // Same render as setRouteStart: TanStack's own loading takes over.
       setLocating(false);
     }
-  }, [locateUser]);
+  }, [locateUser, routeFrom]);
+
+  // The last routes' bounds, kept while new ones load, so the camera can fit
+  // at once (e.g. on Stop) instead of waiting for them. Reset with the pin.
+  const [lastBounds, setLastBounds] = useState(null);
+  if (data?.bounds && data.bounds !== lastBounds) setLastBounds(data.bounds);
+  if (routeStart === null && lastBounds !== null) setLastBounds(null);
 
   // New or cleared pin: no routes until Directions is tapped again.
   const clearRoutes = useCallback(() => setRouteStart(null), []);
@@ -122,12 +132,16 @@ export default function useRoute({ destination, mode, locateUser, started }) {
 
   return {
     routeQuery,
+    // For the camera: the shown routes' bounds, or the last ones while new
+    // routes load.
+    routeBounds: data?.bounds ?? lastBounds,
     // `selection &&` first: with no routes yet, `data` and `selection?.data`
     // are both undefined, which would match and read null.index.
     selectedRoute: selection && selection.data === data ? selection.index : 0,
     selectRoute,
     routesRequested: routeStart !== null,
     requestRoutes,
+    routeFrom,
     clearRoutes,
     reroute,
   };

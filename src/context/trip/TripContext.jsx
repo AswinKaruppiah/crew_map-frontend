@@ -14,6 +14,7 @@ import { useSharedValue } from "react-native-reanimated";
 import { DEFAULT_CENTER } from "@/constants/map";
 import { DEFAULT_TRAVEL_MODE } from "@/constants/travelModes";
 import { useRoom } from "@/context/room/RoomContext";
+import useAppToast from "@/hooks/useAppToast";
 import useArrival from "@/hooks/useArrival";
 import useHistory from "@/hooks/useHistory";
 import useRecentRooms from "@/hooks/useRecentRooms";
@@ -83,10 +84,12 @@ export function TripProvider({ children }) {
   // 1 or 2 routes once Directions is tapped; one of them is chosen.
   const {
     routeQuery,
+    routeBounds,
     selectedRoute,
     selectRoute,
     routesRequested,
     requestRoutes,
+    routeFrom,
     clearRoutes,
     reroute,
   } = useRoute({ destination, mode, locateUser, started });
@@ -111,11 +114,14 @@ export function TripProvider({ children }) {
     addTrip(destination);
   }, [locateUser, addTrip, destination]);
   // Stop mid-way: routes are fetched again from where the user is now (the
-  // cached ones are kept if they've moved less than 100 m).
+  // cached ones are kept if they've moved less than 100 m). GPS is already
+  // running during a trip, so the live position decides at once, in the same
+  // render: same card, or the skeleton straight away (no old card first).
   const stopTrip = useCallback(() => {
     setStarted(false);
-    requestRoutes();
-  }, [requestRoutes]);
+    if (userLngLat) routeFrom(userLngLat);
+    else requestRoutes();
+  }, [userLngLat, routeFrom, requestRoutes]);
   // In a room, after End trip: the sheet stays on "You've arrived" (Route
   // again instead of End trip), location keeps going to friends and the
   // camera keeps the user centered. Route again (or a cleared pin, or
@@ -175,12 +181,25 @@ export function TripProvider({ children }) {
   // route still ahead, and the user's spot on it; going off the route asks
   // ORS for a new one.
   const route = routeQuery.data?.routes[selectedRoute];
+  // A reroute tells the user, so the route line changing isn't a surprise.
+  const { toast } = useAppToast();
+  const rerouteWithToast = useCallback(
+    (from, course) => {
+      toast.show({
+        variant: "default",
+        label: "Rerouting…",
+        description: "Finding a new route from where you are.",
+      });
+      reroute(from, course);
+    },
+    [toast, reroute],
+  );
   const { remaining, ahead, onRouteLngLat } = useRouteProgress({
     route,
     userLngLat,
     userCourse,
     started,
-    reroute,
+    reroute: rerouteWithToast,
     destination,
     mode,
   });
@@ -311,7 +330,6 @@ export function TripProvider({ children }) {
   // from the cache) and again when the sheet grows to fit their cards, so
   // the fit uses its final height. Not during a trip (the camera follows the
   // user then); Stop runs it again.
-  const routeBounds = routeQuery.data?.bounds;
   useEffect(() => {
     if (routeBounds && !started) fitRoute(routeBounds, sheetHeight);
   }, [routeBounds, sheetHeight, started, fitRoute]);
