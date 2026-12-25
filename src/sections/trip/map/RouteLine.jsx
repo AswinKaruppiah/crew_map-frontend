@@ -7,6 +7,7 @@ import useAnimatedLngLat from "@/hooks/useAnimatedLngLat";
 const LINE_LAYOUT = { "line-cap": "round", "line-join": "round" };
 const OUTLINE_PAINT = { "line-color": "#1D4ED8", "line-width": 9 };
 const LINE_PAINT = { "line-color": "#3B82F6", "line-width": 6 };
+const GRAY_PAINT = { "line-color": "#9CA3AF", "line-width": 6 };
 
 // The line from the arrow to the start of the cut route. The cut jumps to
 // the new spot on each GPS fix, but the arrow glides there over ~1 s (same
@@ -45,8 +46,8 @@ function RouteHead({ onRouteLngLat }) {
 // The routes on the map: the chosen one in blue with a darker outline, the
 // other (if ORS found one) in gray underneath, like Google Maps.
 // `routes` are { geometry } from the routing service — 1 or 2 of them.
-// During a trip (`started`) only the chosen one shows, and only `ahead` of
-// the user ([lng, lat] points), so the part already travelled disappears.
+// During a trip (`started`) only the chosen one shows: blue `ahead` of the
+// user ([lng, lat] points), gray for the part already travelled.
 // `onRouteLngLat` is the user's spot on the line (null while off it).
 function RouteLine({ routes, selected, started, ahead, onRouteLngLat }) {
   // We ask ORS for at most 2 routes, so there's at most one other route.
@@ -85,6 +86,23 @@ function RouteLine({ routes, selected, started, ahead, onRouteLngLat }) {
         </Show.If>
       </Show>
 
+      {/* During a trip: the whole route in gray under the blue part still
+          ahead, so the part already travelled shows gray. Placed under
+          "route-outline" like the other route below. */}
+      <Show>
+        <Show.If isTrue={started && !!ahead}>
+          <GeoJSONSource id="route-behind" data={fullLine}>
+            <Layer
+              id="route-behind-line"
+              type="line"
+              beforeId="route-outline"
+              layout={LINE_LAYOUT}
+              paint={GRAY_PAINT}
+            />
+          </GeoJSONSource>
+        </Show.If>
+      </Show>
+
       {/* After the blue source in code so "route-outline" already exists;
           beforeId then puts the gray line under it on the map. `?.`: Show.If
           builds its children even when false. */}
@@ -96,7 +114,7 @@ function RouteLine({ routes, selected, started, ahead, onRouteLngLat }) {
               type="line"
               beforeId="route-outline"
               layout={LINE_LAYOUT}
-              paint={{ "line-color": "#9CA3AF", "line-width": 6 }}
+              paint={GRAY_PAINT}
             />
           </GeoJSONSource>
         </Show.If>

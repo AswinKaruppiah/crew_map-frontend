@@ -16,8 +16,7 @@ const REFETCH_AFTER_METERS = 100;
 //   data          { routes, bounds } — routes are
 //                 { geometry, distance, duration, steps }
 //   isLoading     first load for this pin + mode (nothing to show yet)
-//   isRefetching  refreshing in the background (old routes still shown)
-//   isFetching    either of the two above
+//   isFetching    any request running (first load or a background refresh)
 //   isError/error the last try failed (after its retry)
 //   refetch()     try again
 export default function useRoute({ destination, mode, locateUser, started }) {
@@ -53,8 +52,7 @@ export default function useRoute({ destination, mode, locateUser, started }) {
   // Only the fields the screen uses, in a stable object: the trip context
   // re-renders on every GPS update, and a new object each time would
   // re-render the whole screen with it.
-  const { data, error, isLoading, isRefetching, isFetching, isError, refetch } =
-    query;
+  const { data, error, isLoading, isFetching, isError, refetch } = query;
 
   // True from the Directions tap until the location checks finish (~85 ms),
   // before TanStack has a request to run. Counted as loading, so the skeleton
@@ -67,7 +65,6 @@ export default function useRoute({ destination, mode, locateUser, started }) {
       error,
       // Routes already on screen stay there (no skeleton, no "Finding…").
       isLoading: isLoading || (locating && !data),
-      isRefetching,
       isFetching: isFetching || locating,
       isError,
       refetch,
@@ -76,7 +73,6 @@ export default function useRoute({ destination, mode, locateUser, started }) {
       data,
       error,
       isLoading,
-      isRefetching,
       isFetching,
       isError,
       refetch,
