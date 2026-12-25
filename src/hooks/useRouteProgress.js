@@ -124,13 +124,17 @@ export default function useRouteProgress({
 
     if (snap.offset > OFF_ROUTE_METERS || wrongWay) {
       // Off the route: keep the last numbers and the cut line until the new
-      // route arrives; the arrow goes back to the real GPS spot.
-      setProgress((last) =>
-        last?.line === line && !last.offRoute
-          ? { ...last, offRoute: true }
-          : last,
-      );
+      // route arrives. The arrow goes back to the real GPS spot only after
+      // OFF_ROUTE_FIXES in a row, so weak GPS (indoors) bouncing in and out
+      // of the limit doesn't make it jump between the line and the GPS spot.
       tracked.offFixes += 1;
+      if (tracked.offFixes >= OFF_ROUTE_FIXES) {
+        setProgress((last) =>
+          last?.line === line && !last.offRoute
+            ? { ...last, offRoute: true }
+            : last,
+        );
+      }
       const now = Date.now();
       const nearDestination =
         destination &&
