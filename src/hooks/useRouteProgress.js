@@ -4,6 +4,7 @@ import {
   angleBetween,
   bearingDegrees,
   cumulativeDistances,
+  distanceMeters,
   metersToDestination,
   pointAlong,
   remainingOnRoute,
@@ -82,6 +83,7 @@ export default function useRouteProgress({
     index: 0, // piece of it the last fix snapped to
     offFixes: 0, // off-route fixes in a row
     reroutedAt: 0,
+    reroutedFrom: null, // where the last reroute was asked from
     lastLeft: null, // ORS's { distance, duration } left at the last fix
     covered: 0, // meters driven this trip
     expected: 0, // seconds ORS expected for the part driven
@@ -94,6 +96,7 @@ export default function useRouteProgress({
     const tracked = tracking.current;
     if (!started || !line || !userLngLat) {
       tracked.line = null; // next Start begins from the route's start
+      tracked.reroutedFrom = null;
       return;
     }
 
@@ -143,12 +146,20 @@ export default function useRouteProgress({
           (isVehicle
             ? NO_REROUTE_NEAR_PIN_METERS
             : WALK_NO_REROUTE_NEAR_PIN_METERS);
+      // Still where the last reroute was asked from: a new one would come
+      // back the same (e.g. standing far from the road, where routes can't
+      // start), so wait until the user has moved.
+      const movedSinceReroute =
+        !tracked.reroutedFrom ||
+        distanceMeters(tracked.reroutedFrom, userLngLat) > OFF_ROUTE_METERS;
       if (
         !nearDestination &&
+        movedSinceReroute &&
         tracked.offFixes >= OFF_ROUTE_FIXES &&
         now - tracked.reroutedAt > REROUTE_COOLDOWN_MS
       ) {
         tracked.reroutedAt = now;
+        tracked.reroutedFrom = userLngLat;
         tracked.offFixes = 0;
         reroute(userLngLat, isVehicle ? userCourse : null);
       }
