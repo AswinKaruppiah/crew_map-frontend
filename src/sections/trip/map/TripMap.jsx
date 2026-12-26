@@ -167,11 +167,7 @@ export default function TripMap() {
             <DestinationMarker lngLat={destination?.lngLat} />
           </Show.If>
         </Show>
-        <UserMarker
-          bearing={bearing}
-          showArrow={showArrow}
-          onRouteLngLat={onRouteLngLat}
-        />
+        <UserMarker bearing={bearing} showArrow={showArrow} />
       </Map>
 
       <Show>
