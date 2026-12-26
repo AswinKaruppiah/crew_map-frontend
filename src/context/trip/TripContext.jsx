@@ -17,6 +17,7 @@ import { useRoom } from "@/context/room/RoomContext";
 import useAppToast from "@/hooks/useAppToast";
 import useArrival from "@/hooks/useArrival";
 import useHistory from "@/hooks/useHistory";
+import useLeftRoute from "@/hooks/useLeftRoute";
 import useRecentRooms from "@/hooks/useRecentRooms";
 import useRoute from "@/hooks/useRoute";
 import useRouteProgress from "@/hooks/useRouteProgress";
@@ -203,6 +204,52 @@ export function TripProvider({ children }) {
     destination,
     mode,
   });
+
+  // Before Start: the user drove off the route on screen (e.g. kept driving
+  // after Directions and missed its first turn, or is going the wrong way).
+  // A toast says so, once per route, and the sheet's Start becomes Update
+  // route. Back on the route, it's Start again. Nothing is fetched unless
+  // they tap Update route.
+  const leftRoute = useLeftRoute({
+    route,
+    userLngLat,
+    userCourse,
+    userSpeed,
+    started,
+    mode,
+    destination,
+  });
+  // Update route reads the position through a ref, so the function stays
+  // the same and the sheet doesn't re-render on every GPS fix. `toast` too:
+  // HeroUI gives a new one each time a toast shows, which as an effect
+  // dependency would show the toast below again and again.
+  const latest = useRef(null);
+  useEffect(() => {
+    latest.current = {
+      userLngLat,
+      // The way they're driving, so the new route doesn't start with a
+      // U-turn. Walkers: any way.
+      course: mode !== "foot-walking" ? userCourse : null,
+      toast,
+    };
+  }, [userLngLat, userCourse, mode, toast]);
+  const updateRoute = useCallback(() => {
+    const { userLngLat: from, course } = latest.current ?? {};
+    if (from) reroute(from, course);
+  }, [reroute]);
+  // The route the toast was last shown for: once per route, even if the
+  // user goes back on it and off again.
+  const leftToastFor = useRef(null);
+  const line = route?.geometry.coordinates;
+  useEffect(() => {
+    if (!leftRoute || leftToastFor.current === line) return;
+    leftToastFor.current = line;
+    latest.current.toast.show({
+      variant: "warning",
+      label: "You've left this route",
+      description: "Tap Update route below to get a new one.",
+    });
+  }, [leftRoute, line]);
 
   // Reached the destination: the sheet says so; the trip runs on until the
   // user taps End trip.
@@ -430,6 +477,8 @@ export function TripProvider({ children }) {
       selectedRoute,
       selectRoute,
       showDirections,
+      leftRoute, // before Start: the user left the route on screen
+      updateRoute, // a new route from where the user is now
       // Trip
       started,
       startTrip,
@@ -475,6 +524,8 @@ export function TripProvider({ children }) {
       selectedRoute,
       selectRoute,
       showDirections,
+      leftRoute,
+      updateRoute,
       started,
       startTrip,
       stopTrip,

@@ -11,21 +11,22 @@ import {
 } from "@/utils/geo";
 
 // Farther than this from the route line counts as off the route.
-const OFF_ROUTE_METERS = 30;
+// (Exported: the check before Start, useLeftRoute, uses the same limits.)
+export const OFF_ROUTE_METERS = 30;
 // Off the route for this many GPS fixes in a row (~1 s each) before
 // rerouting, so one jumpy fix doesn't trigger it.
-const OFF_ROUTE_FIXES = 2;
+export const OFF_ROUTE_FIXES = 2;
 // On the line but heading more than this far from its direction counts as
 // off the route too (turned around on the same road). Vehicles only: GPS
 // direction is too loose for walkers, who also turn around for no reason.
-const WRONG_WAY_DEGREES = 120;
+export const WRONG_WAY_DEGREES = 120;
 // At most one reroute per this long, to save the ORS quota.
 const REROUTE_COOLDOWN_MS = 10_000;
 // No reroute this close to the pin: the last bit to a pin off the road
 // (a house, a campus) leaves the route on purpose, and ORS can't route
 // there. Its own numbers, separate from the arrival distance.
-const NO_REROUTE_NEAR_PIN_METERS = 100;
-const WALK_NO_REROUTE_NEAR_PIN_METERS = 30;
+export const NO_REROUTE_NEAR_PIN_METERS = 100;
+export const WALK_NO_REROUTE_NEAR_PIN_METERS = 30;
 // How far ahead of the last snapped spot to search on each fix.
 const LOOK_AHEAD_METERS = 1000;
 

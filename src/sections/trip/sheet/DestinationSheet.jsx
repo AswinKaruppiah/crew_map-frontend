@@ -1,6 +1,6 @@
 import { router, useIsFocused } from "expo-router";
 import { BottomSheet } from "heroui-native";
-import { Navigation, Route, X } from "lucide-react-native";
+import { Navigation, RefreshCw, Route, X } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -34,6 +34,8 @@ export default function DestinationSheet() {
     started,
     ended,
     startTrip,
+    leftRoute,
+    updateRoute,
     sheetTop,
     setSheetHeight,
   } = trip;
@@ -152,9 +154,26 @@ export default function DestinationSheet() {
                   </View>
 
                   <View className="mt-7 flex-row">
-                    {/* Directions until routes are shown, then Start. */}
+                    {/* Directions until routes are shown, then Start; Update
+                        route instead of Start while the user is off the
+                        route on screen (while it loads: Finding…). */}
                     <Show>
-                      <Show.If isTrue={!!routeQuery.data}>
+                      <Show.If isTrue={!!routeQuery.data && leftRoute}>
+                        <Pressable
+                          onPress={updateRoute}
+                          className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-full bg-brand-black active:opacity-80"
+                        >
+                          <RefreshCw
+                            size={18}
+                            color="#FFFFFF"
+                            strokeWidth={1.75}
+                          />
+                          <Text className="font-helvetica text-base text-brand-white">
+                            Update route
+                          </Text>
+                        </Pressable>
+                      </Show.If>
+                      <Show.ElseIf isTrue={!!routeQuery.data}>
                         <Pressable
                           // No name or phone yet: fill in the profile first.
                           onPress={hasProfile ? startTrip : goToProfile}
@@ -169,7 +188,7 @@ export default function DestinationSheet() {
                             Start
                           </Text>
                         </Pressable>
-                      </Show.If>
+                      </Show.ElseIf>
                       <Show.Else>
                         <Pressable
                           onPress={showDirections}
