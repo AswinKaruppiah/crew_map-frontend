@@ -4,6 +4,12 @@ A real-time group trip app built with React Native. Friends join a room with a 6
 
 **Backend:** [crew_map-backend](https://github.com/AswinKaruppiah/crew_map-backend)
 
+## 📥 Download
+
+**[Download the Android APK](https://expo.dev/accounts/aswinth/projects/tracking/builds/65075fdd-b26f-42f6-8cc7-9637fc2967ee)** (version 1.0.0)
+
+Open the link on your Android phone and tap **Install**, or scan the QR code on the page. Android may ask you to allow installs from your browser the first time.
+
 ## 📸 Screenshots
 
 <table>
