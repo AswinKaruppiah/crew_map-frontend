@@ -3,18 +3,24 @@ import { memo, useMemo } from "react";
 
 import Show from "@/components/Show";
 import useAnimatedLngLat from "@/hooks/useAnimatedLngLat";
+import useUserLocation from "@/hooks/useUserLocation";
 
 const LINE_LAYOUT = { "line-cap": "round", "line-join": "round" };
 const OUTLINE_PAINT = { "line-color": "#1D4ED8", "line-width": 9 };
 const LINE_PAINT = { "line-color": "#3B82F6", "line-width": 6 };
 
-// The line from the arrow to the start of the cut route. The cut jumps to
-// the new spot on each GPS fix, but the arrow glides there over ~1 s (same
-// glide as UserMarker), which would leave a gap in front of the arrow.
-// Separate from the main line so only these two points change every frame.
-// Its outline goes under the main line's blue so the join doesn't show.
+// The line from the arrow to the start of the cut route, so the route always
+// touches the arrow. The arrow sits on the real GPS spot, often a few meters
+// beside the road, while the cut route starts at the user's spot on the
+// line; this joins them. It starts where the arrow is shown (the same ~1 s
+// glide as UserMarker), not the latest fix, so it stays on the arrow while
+// it glides. Reads the live location itself, so only this re-renders on
+// each GPS update. Separate from the main line so only these two points
+// change every frame. Its outline goes under the main line's blue so the
+// join doesn't show.
 function RouteHead({ onRouteLngLat }) {
-  const arrow = useAnimatedLngLat(onRouteLngLat, 1000);
+  const { userLngLat } = useUserLocation();
+  const arrow = useAnimatedLngLat(userLngLat, 1000);
   const head = useMemo(
     () =>
       arrow && { type: "LineString", coordinates: [arrow, onRouteLngLat] },
