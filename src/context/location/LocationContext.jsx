@@ -80,7 +80,8 @@ export function LocationProvider({ children }) {
     };
 
     Location.watchPositionAsync(
-      // Real-time: a new fix about every second, or after moving 1 m.
+      // Real-time: about one fix a second while moving, none when still.
+      // Android needs both 1 s and 1 m; iOS ignores timeInterval and uses only the 1 m.
       {
         accuracy: Location.Accuracy.High,
         timeInterval: 1000,

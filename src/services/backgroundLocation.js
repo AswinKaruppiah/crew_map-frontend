@@ -41,7 +41,7 @@ export async function startBackgroundLocation() {
     // breaks it.
     if (await Location.hasStartedLocationUpdatesAsync(TASK)) return;
     await Location.startLocationUpdatesAsync(TASK, {
-      // The same as the on-screen watch: about every second, or after 1 m.
+      // The same as the on-screen watch: about one fix a second while moving, none when still.
       accuracy: Location.Accuracy.High,
       timeInterval: 1000,
       distanceInterval: 1,
