@@ -397,8 +397,9 @@ export function TripProvider({ children }) {
   // angle stays as it is.
   const turnWithTravel = started && mode !== "foot-walking";
   useEffect(() => {
-    // On the route line, follow the arrow's spot on it (see UserMarker).
-    const here = onRouteLngLat ?? userLngLat;
+    // The real GPS spot, where the arrow is (see UserMarker), on or off the
+    // route, so the camera never lags behind it on the line.
+    const here = userLngLat;
     if (!(started || ended) || !following || !here) return;
     // The direction of travel when there is one; otherwise, once, the angle
     // from before a touch turned the map (then it's left as it is again).
@@ -410,7 +411,6 @@ export function TripProvider({ children }) {
     started,
     ended,
     following,
-    onRouteLngLat,
     userLngLat,
     userCourse,
     turnWithTravel,
