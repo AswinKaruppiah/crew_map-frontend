@@ -123,7 +123,7 @@ The app uses native modules (MapLibre and background location), so it runs as a 
 3. Create a `.env` file:
    ```bash
    # Backend address. On a real phone, use your computer's local IP, not localhost.
-   EXPO_PUBLIC_API_URL=http://192.168.1.10:4000
+   EXPO_PUBLIC_API_URL=http://<your-computer-ip>:4000
    # ArcGIS key, for the satellite map style
    EXPO_PUBLIC_ARCGIS_API_KEY=your_arcgis_key
    ```
