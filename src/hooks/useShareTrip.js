@@ -50,8 +50,9 @@ export default function useShareTrip() {
   const route = routeQuery.data?.routes[selectedRoute];
   const sharing = started && connected && !!route;
   // The position also keeps going after End trip, so friends see the user
-  // walk over to them.
-  const sharingLocation = connected && ((started && !!route) || ended);
+  // walk over to them. Not tied to the route: if a reroute fails and the
+  // route is gone, friends still see the user move.
+  const sharingLocation = connected && (started || ended);
 
   // The position as friends get it. Until the first GPS fix on the route,
   // the whole route's numbers (the same the sheet shows); none once the
