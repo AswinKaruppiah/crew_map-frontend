@@ -4,6 +4,21 @@ A real-time group trip app built with React Native. Friends join a room with a 6
 
 **Backend:** [crew_map-backend](https://github.com/AswinKaruppiah/crew_map-backend)
 
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.jpg" width="220" alt="Home screen"/><br/>Home</td>
+    <td align="center"><img src="docs/screenshots/trip-route.jpg" width="220" alt="Route to a dropped pin"/><br/>Route to a dropped pin</td>
+    <td align="center"><img src="docs/screenshots/trip-friends.jpg" width="220" alt="Friends on the shared map"/><br/>Friends on the map</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/room-friends.jpg" width="220" alt="Room panel with friends' ETA"/><br/>Room and friends' ETA</td>
+    <td align="center"><img src="docs/screenshots/join-room.jpg" width="220" alt="Join a room with a code"/><br/>Join a room</td>
+    <td></td>
+  </tr>
+</table>
+
 ## ✨ Features
 
 - 👥 **Rooms**: create a room with a destination pin; friends join with a 6-digit code
